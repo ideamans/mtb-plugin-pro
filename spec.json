@@ -365,7 +365,7 @@
             "BlockEditor"
           ],
           "summary": "Create a custom block",
-          "description": "identifier and label are required. wrap_root_block defaults to true, as in the admin screen.\n\n#### Permissions\n\n- edit_be_blocks (edit_templates)\n\nProvided by the MtbPro plugin.",
+          "description": "identifier (letters, digits and _ only; no hyphens) and label are required. html is block markup (<!-- mt-beb --><p>…</p><!-- /mt-beb -->), not raw HTML; the wrapper comes from class_name and wrap_root_block. wrap_root_block defaults to true, as in the admin screen.\n\n#### Permissions\n\n- edit_be_blocks (edit_templates)\n\nProvided by the MtbPro plugin.",
           "pathParams": [
             {
               "name": "site_id",
@@ -379,8 +379,8 @@
             {
               "name": "block",
               "type": "object",
-              "description": "ブロック（MT のブロック書き出しと同じ形。管理画面で書き出した JSON をそのまま渡せる）",
-              "descriptionEn": "the block, in the shape of MT's own block export (a JSON file exported from the admin screen works as is)",
+              "description": "ブロック（MT のブロック書き出しと同じ形。管理画面で書き出した JSON をそのまま渡せる）。html は生の HTML ではなくブロック記法（<!-- mt-beb --><p>…</p><!-- /mt-beb -->）。identifier は英数字と _ だけ",
+              "descriptionEn": "the block, in the shape of MT's own block export (a JSON file exported from the admin screen works as is). html is block markup (<!-- mt-beb --><p>…</p><!-- /mt-beb -->), not raw HTML. identifier: letters, digits and _ only",
               "required": true,
               "fields": [
                 "identifier",
@@ -473,8 +473,8 @@
             {
               "name": "block",
               "type": "object",
-              "description": "ブロック（MT のブロック書き出しと同じ形。管理画面で書き出した JSON をそのまま渡せる）",
-              "descriptionEn": "the block, in the shape of MT's own block export (a JSON file exported from the admin screen works as is)",
+              "description": "ブロック（MT のブロック書き出しと同じ形。管理画面で書き出した JSON をそのまま渡せる）。html は生の HTML ではなくブロック記法（<!-- mt-beb --><p>…</p><!-- /mt-beb -->）。identifier は英数字と _ だけ",
+              "descriptionEn": "the block, in the shape of MT's own block export (a JSON file exported from the admin screen works as is). html is block markup (<!-- mt-beb --><p>…</p><!-- /mt-beb -->), not raw HTML. identifier: letters, digits and _ only",
               "required": true,
               "fields": [
                 "identifier",
@@ -684,7 +684,7 @@
             "Sites"
           ],
           "summary": "Upload a file under the site path without making it an asset",
-          "description": "For files assets cannot hold (.js, .html and so on). Extensions are limited to MtbProFileExtensions; executable types are always refused. Needs \"MtbProAllowFileUpload 1\" in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "description": "For files assets cannot hold (.js, .html and so on). Extensions are limited to MtbProFileExtensions; executable types are always refused. A file that belongs to an asset is refused (409); use sites assets replace. Needs \"MtbProAllowFileUpload 1\" in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
           "pathParams": [
             {
               "name": "site_id",
@@ -734,7 +734,7 @@
             "Sites"
           ],
           "summary": "Delete a file under the site path",
-          "description": "Only the extensions in MtbProFileExtensions. Files MT publishes can be deleted too; they come back on the next rebuild.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "description": "One file at a time (a directory is refused). Only the extensions in MtbProFileExtensions. A file that belongs to an asset is refused (409); use sites assets delete. Files MT publishes can be deleted too; they come back on the next rebuild.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
           "pathParams": [
             {
               "name": "site_id",
@@ -770,19 +770,19 @@
             "AuditLogs"
           ],
           "summary": "Retrieve the Data API audit log",
-          "description": "Every Data API call that changes something (and reads, when MtbProAuditReads is on): who, when, which endpoint, what was sent, and the result. Secrets are redacted and long values are truncated with their length and SHA-256; files are recorded by name, size and SHA-256. Times are UTC. There is no endpoint to delete entries.\n\nProvided by the MtbPro plugin.\n\n#### Permissions\n\n- system administrator",
+          "description": "Every Data API call that changes something (and reads, when MtbProAuditReads is on): who, when, which endpoint, what was sent, and the result. Secrets are redacted and long values are truncated with their length and SHA-256; files are recorded by name, size and SHA-256. Times are UTC; since and until without an offset are read in DefaultTimezone, and the response has the UTC range used (range). There is no endpoint to delete entries.\n\nProvided by the MtbPro plugin.\n\n#### Permissions\n\n- system administrator",
           "query": [
             {
               "name": "since",
               "type": "string",
-              "description": "この日時以降（2026-10-25、2026-10-25T09:00:00+09:00。時差の無い指定は UTC）",
-              "descriptionEn": "from this date (2026-10-25 or 2026-10-25T09:00:00+09:00; no offset means UTC)"
+              "description": "この日時以降（2026-10-25、2026-10-25T09:00:00+09:00。時差の無い指定は MT の DefaultTimezone の時刻）",
+              "descriptionEn": "from this date (2026-10-25 or 2026-10-25T09:00:00+09:00; without an offset it is read in MT's DefaultTimezone)"
             },
             {
               "name": "until",
               "type": "string",
-              "description": "この日時まで",
-              "descriptionEn": "up to this date"
+              "description": "この日時まで（日付だけならその日の終わりまで含む）",
+              "descriptionEn": "up to this date (a date alone includes that whole day)"
             },
             {
               "name": "userName",

@@ -37,12 +37,12 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | Goal | Command |
 | --- | --- |
 | Entry/page in someone else's name | `mtb sites entries author update <site> <entry> --author-name <name>` (pages: `sites pages author update`) |
-| Install a theme | `mtb themes files upload <theme-id> --dir <dir with theme.yaml>` then `mtb sites themes apply` |
+| Install a theme | `mtb themes files upload <theme-id> --dir <dir with theme.yaml>` then `mtb sites themes apply` (re-uploading changes nothing on a site until you apply again) |
 | Theme export includes static files | `mtb sites theme-export-settings update <site> --static-directories '["css","js"]'` — **after** applying any theme (applying clears it) |
 | Custom blocks | `mtb sites block-editor blocks list/get/create/update/delete <site>` — site 0 = global |
 | New user can sign in to the Data API | `mtb users api-password issue <user> --extract apiPassword` and `mtb sites data-api update <site> --enabled true` (plus `sign_in_data_api` via `mtb users update`) |
 | Overwrite an asset, keep ID and URL | `mtb sites assets replace <site> <asset> --file <same extension>` |
-| Put .js/.html on a site | `mtb sites files upload <site> --dir <dir> --path /js` |
+| Put .js/.html on a site | `mtb sites files upload <site> --dir <dir> --path /js` (remove stale files one by one with `sites files delete`) |
 | Review what was done through the Data API | `mtb audit-logs list --since <date> [--user-name …] [--endpoint …] [--failed true] [--note …]` |
 
 `--dry-run` shows any request without sending it.
@@ -59,27 +59,47 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 - **Issuing a Web Services Password invalidates the old one.** The value is returned
   once and cannot be read back. Hand it to the user; do not paste it into notes or logs.
   Do not reissue a password for a user who is already using one without asking.
-- **A bare "403 Forbidden" (no message) on a site usually means the Data API is off
-  for that site**, not a missing role. System administrators pass anyway, so it only
-  shows up for ordinary users. Check with `mtb sites data-api get <site>`.
+- **Every new site starts with the Data API off** — the installer's first site and
+  sites made with `mtb sites create` alike. System administrators pass anyway, so it
+  only shows up as a bare "403 Forbidden" (no message) for ordinary users, which
+  looks like a missing role but is not. After creating a site that ordinary users
+  will work in, run `mtb sites data-api update <site> --enabled true` (confirm first).
+- **Re-applying a theme recreates its templates with new IDs** (templates not in the
+  theme are removed). Look templates up again afterwards, by `templateType` or ID —
+  never by name: names are localized (Main Index → メインページ).
 - Prefer `--author-name` over `--author-id` across servers; IDs differ.
 - Custom block bodies use MT's own export format (snake_case: `class_name`,
   `wrap_root_block`, …). Unknown field names are refused with 400.
+- **A custom block's `html` is block markup, not raw HTML**: the initial content as
+  blocks, e.g. `<!-- mt-beb --><p>Text</p><!-- /mt-beb -->`. The wrapper element comes
+  from `class_name` + `wrap_root_block`. Raw HTML saves and publishes without error but
+  becomes uneditable in the admin editor. In an entry (`format: block_editor`) the type
+  is `custom-<identifier>` with the inner blocks nested:
+  `<!-- mt-beb t="custom-note" --><div class="note"><!-- mt-beb --><p>Text</p><!-- /mt-beb --></div><!-- /mt-beb -->`
+- Block identifiers: letters, digits and `_` only (no hyphens); a label is required.
 - `sites assets replace` stores the bytes as sent; MT's upload-time image processing
-  is not applied. The extension must stay the same.
+  is not applied. The extension must stay the same. The URL stays the same too, so
+  caches may keep serving the old file for a while.
+- `sites files` refuses files that belong to an asset (409, names the asset to use
+  instead) and directories. There is no command to list the site's files; find what
+  was uploaded before with `mtb audit-logs list --endpoint upload_site_file --site-id <site> --status 200 --all`.
 - `sites block-editor blocks delete` and `sites files delete` are deletions: confirm
   with the user, then pass `--yes`.
-- Audit log times are UTC. A `--since` without an offset is UTC; add `+09:00` for
-  Japan time. `status: 0` means the call never completed. The log cannot be deleted
+- Audit log `createdAt` is UTC. `--since` / `--until` without an offset are read in
+  MT's `DefaultTimezone`, and a date-only `--until` includes that whole day; the
+  response's `range` shows the UTC range used. `status: 0` means the call never completed. The log cannot be deleted
   through the API, and it is for system administrators only.
 
 ## 4. When it fails
 
 | Error | Do |
 | --- | --- |
-| 404 on a correct path | `mtb extensions check mtb-pro` — the MT plugin is missing |
+| 404 `Unknown endpoint` | `mtb extensions check mtb-pro` — the MT plugin is missing |
+| 404 with another message (`File not found`, `Block not found`) | The target does not exist; check IDs, path and site |
 | 403 `File upload is disabled` | Ask the user to add `MtbProAllowFileUpload 1` to mt-config.cgi |
 | 403 `Only a system administrator` | Use a system administrator's profile |
 | 403 `Forbidden` (no message) | `mtb sites data-api get <site>`; ask before enabling it |
 | 400 `cannot be the author` | Grant the new author a role on the site first (confirm with the user) |
 | 409 `already exists` | `--overwrite false` was given, or a block identifier is taken |
+| 409 `belongs to asset ID` | Use `mtb sites assets replace` / `delete` for that asset |
+| 400 `Invalid "identifier"` | Use the suggested identifier (letters, digits, `_`) |

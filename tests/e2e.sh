@@ -29,6 +29,12 @@ ng() { fail=$((fail + 1)); echo "not ok - $1"; }
 check() { # check <名前> <期待> <実際>
   if [ "$2" = "$3" ]; then ok "$1"; else ng "$1（want: $2 / got: $3）"; fi
 }
+refuses() { # refuses <名前> <エラーに含まれるべき文> <mtb の引数...>: 失敗し、その文を言うこと
+  local name=$1 want=$2 out; shift 2
+  if out=$(m "$@" 2>&1); then ng "$name（成功してしまった）"
+  elif printf '%s' "$out" | grep -qF -- "$want"; then ok "$name"
+  else ng "$name（want: $want / got: $out）"; fi
+}
 m() { "$MTB" "$@"; }
 
 echo "# $TAG on $(m profile show 2>/dev/null | awk '/Base URL/{print $3}') site $SITE"
@@ -59,9 +65,12 @@ check "書き出しの静的フォルダ" 'css js' "$(m sites theme-export-setti
 
 # --- カスタムブロック ---
 ident="e2e_$(date +%s)"
-block=$(m sites block-editor blocks create "$SITE" --set block.identifier="$ident" --set block.label=E2E --set 'block.html=<p>e2e</p>' --extract id)
+beb='<!-- mt-beb --><p>e2e</p><!-- /mt-beb -->'   # html は生の HTML ではなくブロック記法
+block=$(m sites block-editor blocks create "$SITE" --set block.identifier="$ident" --set block.label=E2E --set block.class_name=e2e --set "block.html=$beb" --extract id)
 m sites block-editor blocks update "$SITE" "$block" --set block.label=E2E2 >/dev/null
-check "カスタムブロックを部分更新" "E2E2 <p>e2e</p>" "$(m sites block-editor blocks get "$SITE" "$block" --extract label) $(m sites block-editor blocks get "$SITE" "$block" --extract html)"
+check "カスタムブロックを部分更新" "E2E2 $beb" "$(m sites block-editor blocks get "$SITE" "$block" --extract label) $(m sites block-editor blocks get "$SITE" "$block" --extract html)"
+refuses "identifier のハイフンは理由と候補つきで断る" "${ident}_x" \
+  sites block-editor blocks create "$SITE" --set block.identifier="${ident}-x" --set block.label=E2E
 m sites block-editor blocks delete "$SITE" "$block" --yes >/dev/null && ok "カスタムブロックを消す"
 
 # --- Data API の許可 ---
@@ -89,6 +98,8 @@ asset=$(m sites assets upload --site-id "$SITE" --file "$WORK/$TAG.png" --path "
 cp "$WORK/large.png" "$WORK/replace-$TAG.png"; mv "$WORK/replace-$TAG.png" "$WORK/$TAG.png"
 m sites assets replace "$SITE" "$asset" --file "$WORK/$TAG.png" >/dev/null
 check "アセットを差し替えると ID はそのまま寸法が変わる" "$asset 8" "$(m sites assets get "$SITE" "$asset" --extract id) $(m sites assets get "$SITE" "$asset" --extract meta.width)"
+refuses "アセットのファイルはサイトのファイルとして消せない" "belongs to asset ID $asset" \
+  sites files delete "$SITE" --path "/$TAG/$TAG.png" --yes
 m sites assets delete "$SITE" "$asset" --yes >/dev/null && ok "アセットを消す"
 
 # --- サイトのファイル ---
@@ -96,6 +107,7 @@ mkdir -p "$WORK/site"
 printf 'console.log("%s");\n' "$TAG" > "$WORK/site/app.js"
 url=$(m sites files upload "$SITE" --file "$WORK/site/app.js" --path "/$TAG" --extract url)
 check "置いた .js が公開 URL で配信される" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$url")"
+refuses "ディレクトリは消さない" "points to a directory" sites files delete "$SITE" --path "/$TAG" --yes
 m sites files delete "$SITE" --path "/$TAG/app.js" --yes >/dev/null
 check "消すと 404" 404 "$(curl -s -o /dev/null -w '%{http_code}' "$url?$(date +%s)")"
 
@@ -103,6 +115,8 @@ check "消すと 404" 404 "$(curl -s -o /dev/null -w '%{http_code}' "$url?$(date
 m sites entries delete "$SITE" "$entry" --yes >/dev/null
 n=$(m audit-logs list --note "$TAG" --all --extract totalResults)
 [ "$n" -ge 10 ] && ok "この流れの操作が監査ログに残っている（$n 件）" || ng "監査ログが少ない（$n 件）"
+since=$(m audit-logs list --since "$(date +%F)" --until "$(date +%F)" --limit 1 --extract range.since)
+[ -n "$since" ] && ok "日付の解釈が range に出る（今日 = $since から）" || ng "range が無い"
 check "監査ログには失敗も残る" 404 "$(m audit-logs list --note "$TAG" --endpoint update_entry_author --failed true --extract items.0.status)"
 
 echo "# $pass ok / $fail not ok"

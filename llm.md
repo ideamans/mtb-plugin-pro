@@ -40,6 +40,11 @@ mtb sites themes apply 1 my-theme --confirm "<サイト名>" --yes
   同じ ID が既にあればそこを上書きする
 - 静的ファイルは `blog_static/` の下に置く（mtb-theme スキルの罠と同じ）
 - テーマを消すのは本体の `mtb themes delete`（ディレクトリごと消える）
+- **テーマを上げ直しても、適用済みのサイトは変わらない。** サイトに効かせるには
+  `sites themes apply` をやり直す。やり直すとテンプレートは**作り直されて ID が変わる**
+  （テーマに無いテンプレートは消える）。テンプレートを ID で控えていたら引き直すこと
+- テンプレートを名前で探さない。名前は MT の言語で訳される（Main Index → メインページ）。
+  `sites templates list` の `templateType`（index など）か ID で引く
 
 ## テーマ書き出しの設定
 
@@ -59,13 +64,28 @@ mtb sites export-theme 1 ...
 **本文は MT 自身のブロック書き出しと同じ形**（snake_case）。管理画面で書き出した
 JSON を `--block @file.json` でそのまま入れられる。
 
+**`html` は生の HTML ではなく、ブロックの初期の中身をブロック記法で書く。**
+外側の要素は `class_name` と `wrap_root_block` から MT が作る。
+
 ```bash
 mtb sites block-editor blocks create 1 --set block.identifier=note --set block.label=注意書き \
-  --set 'block.html=<div class="note"><p>本文</p></div>'
+  --set block.class_name=note \
+  --set 'block.html=<!-- mt-beb --><p>ここに注意</p><!-- /mt-beb -->'
 mtb sites block-editor blocks list 0          # サイト 0 は全体共通のブロック
 ```
 
-- `identifier` は英数字と `_` だけ。**全体共通とサイトで重ねられない**（409）
+記事の本文（`format: block_editor`）で使うときの種別は **`custom-<identifier>`**。中身も
+ブロックとして入れ子にする（`<!-- mt-beb -->` だけのものは段落のブロック）。
+
+```html
+<!-- mt-beb --><p>はじめに</p><!-- /mt-beb -->
+<!-- mt-beb t="custom-note" --><div class="note"><!-- mt-beb --><p>重要なお知らせです</p><!-- /mt-beb --></div><!-- /mt-beb -->
+```
+
+- 生の HTML を `html` に入れても保存も公開もできてしまう（エラーにならない）が、
+  管理画面のエディタで開くと中身を編集できないブロックになる。上の形で書くこと
+- `identifier` は**英数字と `_` だけ（ハイフン不可）**。違えば 400 で、使える候補を返す。
+  ラベルも必須。**全体共通とサイトで重ねられない**（409）
 - `update` は書いた項目だけを変える。**項目名の綴り違いは 400**（黙って捨てない）
 - `wrap_root_block` は作成時に省くと true（管理画面の既定と同じ）
 
@@ -82,9 +102,11 @@ mtb sites data-api update 1 --enabled true                               # ③ �
 - **② は発行し直すと前の値が使えなくなる。** 値は応答で1度だけ返り、あとから
   取り出せない。控えるのは利用者の仕事（ログや会話に残さない）
 - `me` で自分の分を発行できる。他人の分はシステム管理者（edit_other_profile）だけ
-- **③ インストーラが作った最初のサイトは Data API が無効で始まる。** システム管理者は
-  素通りするので気づかない。一般ユーザーだけが理由の分からない **403 Forbidden** になる
-  （中身の無い 403 は権限ではなくこれを疑う）。`get` で確かめられる
+- **③ 新しいサイトは Data API が無効で始まる**（インストーラが作った最初のサイトも、
+  `mtb sites create` で作ったサイトも）。システム管理者は素通りするので気づかない。
+  一般ユーザーだけが理由の分からない **403 Forbidden** になる（中身の無い 403 は権限
+  ではなくこれを疑う）。サイトを作ったら、一般ユーザーに使わせる前に `update` する。
+  `get` で確かめられる
 
 ## アセットの差し替え
 
@@ -97,6 +119,9 @@ mtb sites assets replace 1 42 --file ./logo.png
 - 拡張子が変わる差し替えは 400（URL が .jpg のまま PNG を配ることになる）
 - 送ったバイト列をそのまま置く。**MT がアップロード時に行う画像の処理
   （向きの補正など）はかからない**。サムネイルと寸法は新しいファイルに追随する
+- 送ったファイルの名前は使われない（`logo-v2.png` を送ってもアセットは `logo.png` のまま）
+- **URL が同じなので、ブラウザや CDN のキャッシュが古い中身を返すことがある。**
+  すぐに見せたいなら、差し替えではなく新しいアセットにして参照を張り替える
 
 ## サイトのファイル（アセットにしない）
 
@@ -107,6 +132,14 @@ mtb sites files delete 1 --path /js/old.js --yes
 
 アセットにならないので、`mtb sites assets list` には出ない。MT が書き出したファイル
 （index.html など）も上書き・削除できてしまうが、次の再構築で戻る。
+
+- **アセットのファイルは上書きも削除もできない**（409。どのアセットかと、使うべき
+  `sites assets replace` / `delete` を返す）。記録とファイルが食い違うのを防ぐため
+- 消すのは**1ファイルずつ**。ディレクトリを指すと 400
+- **サーバにあるファイルの一覧を取るコマンドは無い。** ハッシュ付きのビルド（`app.3f2a.js`）を
+  上げ直すと古いファイルが残る。何を上げたかは監査ログで引ける:
+  `mtb audit-logs list --endpoint upload_site_file --site-id 1 --status 200 --all --fields createdAt,files,params`
+  （`params.path` と `files[].fileName`）。今回のビルドに無いものを `delete` する
 
 ## 監査ログ（Data API で何がされたか）
 
@@ -129,8 +162,11 @@ mtb audit-logs get 123                                             # 送った�
 export MTB_AUDIT_NOTE="記事の移行（stg→本番、依頼: 2026-10-25）"
 ```
 
-- **時刻は UTC**（`createdAt` は `…Z`）。`--since` に時差を付けなければ UTC として扱う。
-  日本時間で絞るなら `+09:00` を付ける
+- **`createdAt` は UTC**（`…Z`）。表示するときは現地の時刻に直す
+- `--since` / `--until` に時差を付けなければ **MT のタイムゾーン（`DefaultTimezone`）**の
+  時刻として読む。**日付だけの `--until` はその日の終わりまで**含む
+  （`--since 2026-10-26 --until 2026-10-26` で、その日1日分）。どう読んだかは応答の
+  `range`（UTC）に出るので、件数が思ったより少なければまずそこを見る
 - `status: 0` は**完了しなかった操作**（途中で落ちた）。`--failed true` に含まれる
 - 送った値の**秘密（password・token など）は `[redacted]`**。長い値は先頭だけで、長さと
   SHA-256 が付く。ファイルは名前・大きさ・SHA-256 だけ（中身は残らない）
@@ -151,11 +187,14 @@ export MTB_AUDIT_NOTE="記事の移行（stg→本番、依頼: 2026-10-25）"
 
 | 症状 | 原因 |
 | --- | --- |
-| 404（パスは合っている） | MT 側に MtbPro が無い。`mtb extensions check mtb-pro` |
+| 404 `Unknown endpoint` | MT 側に MtbPro が無い。`mtb extensions check mtb-pro` |
+| 404 そのほか（`File not found` など） | 対象が無い。ID・パス・サイトを確かめる（プラグインはある） |
 | 403 `File upload is disabled` | `MtbProAllowFileUpload 1` が無い。利用者に頼む |
 | 403 `Only a system administrator` | システム管理者のプロファイルで |
 | 403 `Forbidden`（文面なし） | そのサイトの Data API が無効（上の ③） |
 | 400 `This type of file is not allowed` | 拡張子。サイトのファイルは許可リスト、実行形式は常に不可 |
 | 409 `already exists` | `--overwrite false` を付けた／ブロックの identifier の重複 |
+| 409 `belongs to asset ID` | アセットのファイル。`sites assets replace` / `delete` で |
+| 400 `Invalid "identifier"` | ブロックの identifier は英数字と `_` だけ（候補が返る） |
 | `audit-logs` が 403 | 監査ログはシステム管理者だけ |
 | 監査ログに `status: 0` が多い | 操作が途中で落ちている。MT のログ（システム）を見る |

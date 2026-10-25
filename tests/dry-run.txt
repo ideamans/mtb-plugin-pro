@@ -55,9 +55,9 @@ $ mtb sites block-editor blocks list 0
 GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/0/blockEditor/blocks
 
 ## カスタムブロック: 作る（--set で組み立て）
-$ mtb sites block-editor blocks create 1 --set block.identifier=note --set block.label=Note --set 'block.html=<p>x</p>'
+$ mtb sites block-editor blocks create 1 --set block.identifier=note --set block.label=Note --set block.class_name=note --set 'block.html=<!-- mt-beb --><p>x</p><!-- /mt-beb -->'
 POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/blockEditor/blocks
-  block={"html":"<p>x</p>","identifier":"note","label":"Note"}
+  block={"class_name":"note","html":"<!-- mt-beb --><p>x</p><!-- /mt-beb -->","identifier":"note","label":"Note"}
 
 ## カスタムブロック: 1件
 $ mtb sites block-editor blocks get 1 5
