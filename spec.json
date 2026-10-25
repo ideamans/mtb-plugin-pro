@@ -1,0 +1,901 @@
+{
+  "apiVersion": "v7",
+  "groups": [
+    {
+      "command": [
+        "sites",
+        "entries",
+        "author"
+      ],
+      "short": "Author of an entry"
+    },
+    {
+      "command": [
+        "sites",
+        "pages",
+        "author"
+      ],
+      "short": "Author of a page"
+    },
+    {
+      "command": [
+        "themes",
+        "files"
+      ],
+      "short": "Files of a theme"
+    },
+    {
+      "command": [
+        "sites",
+        "theme-export-settings"
+      ],
+      "short": "Theme export settings"
+    },
+    {
+      "command": [
+        "sites",
+        "block-editor"
+      ],
+      "short": "Block editor"
+    },
+    {
+      "command": [
+        "sites",
+        "block-editor",
+        "blocks"
+      ],
+      "short": "Custom blocks"
+    },
+    {
+      "command": [
+        "users",
+        "api-password"
+      ],
+      "short": "Web Services Password"
+    },
+    {
+      "command": [
+        "sites",
+        "data-api"
+      ],
+      "short": "Data API setting of a site"
+    },
+    {
+      "command": [
+        "sites",
+        "files"
+      ],
+      "short": "Files under the site path (not assets)"
+    },
+    {
+      "command": [
+        "audit-logs"
+      ],
+      "short": "Data API audit log (MtbPro)"
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "sites",
+        "entries",
+        "author",
+        "update"
+      ],
+      "short": "Change the author of an entry",
+      "ops": [
+        {
+          "method": "PUT",
+          "path": "/sites/{site_id}/entries/{entry_id}/author",
+          "tags": [
+            "Entries"
+          ],
+          "summary": "Change the author of an entry",
+          "description": "Give the new author with either authorId or authorName. The entry is saved and republished like an ordinary update.\n\n#### Permissions\n\n- edit_all_posts on the site (or system administrator)\n- the new author needs create_post on the site\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            },
+            {
+              "name": "entry_id",
+              "type": "integer",
+              "description": "パスパラメータ entry_id",
+              "descriptionEn": "path parameter entry_id",
+              "required": true
+            }
+          ],
+          "query": [
+            {
+              "name": "saveRevision",
+              "type": "integer",
+              "description": "Save a revision or not",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          ],
+          "body": [
+            {
+              "name": "authorId",
+              "type": "integer",
+              "description": "新しい作成者のユーザーID（authorName とどちらか一方）",
+              "descriptionEn": "user ID of the new author (give this or authorName)"
+            },
+            {
+              "name": "authorName",
+              "type": "string",
+              "description": "新しい作成者のサインイン名（authorId の代わり。環境をまたぐときはこちら）",
+              "descriptionEn": "sign-in name of the new author (instead of authorId; use this across environments, where IDs differ)"
+            }
+          ],
+          "bodyKind": "form"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "pages",
+        "author",
+        "update"
+      ],
+      "short": "Change the author of a page",
+      "ops": [
+        {
+          "method": "PUT",
+          "path": "/sites/{site_id}/pages/{page_id}/author",
+          "tags": [
+            "Pages"
+          ],
+          "summary": "Change the author of a page",
+          "description": "Give the new author with either authorId or authorName. The page is saved and republished like an ordinary update.\n\n#### Permissions\n\n- manage_pages on the site (or system administrator)\n- the new author needs manage_pages on the site\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            },
+            {
+              "name": "page_id",
+              "type": "integer",
+              "description": "パスパラメータ page_id",
+              "descriptionEn": "path parameter page_id",
+              "required": true
+            }
+          ],
+          "query": [
+            {
+              "name": "saveRevision",
+              "type": "integer",
+              "description": "Save a revision or not",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          ],
+          "body": [
+            {
+              "name": "authorId",
+              "type": "integer",
+              "description": "新しい作成者のユーザーID（authorName とどちらか一方）",
+              "descriptionEn": "user ID of the new author (give this or authorName)"
+            },
+            {
+              "name": "authorName",
+              "type": "string",
+              "description": "新しい作成者のサインイン名（authorId の代わり。環境をまたぐときはこちら）",
+              "descriptionEn": "sign-in name of the new author (instead of authorId; use this across environments, where IDs differ)"
+            }
+          ],
+          "bodyKind": "form"
+        }
+      ]
+    },
+    {
+      "command": [
+        "themes",
+        "files",
+        "upload"
+      ],
+      "short": "Upload a file into a theme directory",
+      "ops": [
+        {
+          "method": "POST",
+          "path": "/themes/{theme_id}/files/upload",
+          "tags": [
+            "Themes"
+          ],
+          "summary": "Upload a file into a theme directory",
+          "description": "Put one file under ThemesDirectory/<theme_id>/<path>. Uploading theme.yaml makes the theme available. Executable file types are always refused. Needs \"MtbProAllowFileUpload 1\" in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "theme_id",
+              "type": "string",
+              "description": "テーマのID（ThemesDirectory の下のディレクトリ名。無ければ作られます）",
+              "descriptionEn": "ID of the theme (the directory name under ThemesDirectory; created if missing)",
+              "required": true
+            }
+          ],
+          "body": [
+            {
+              "name": "file",
+              "type": "file",
+              "description": "送るファイル",
+              "descriptionEn": "the file to send",
+              "required": true
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "description": "テーマの中の送り先ディレクトリ（templates、blog_static/css など。省くとテーマの直下）",
+              "descriptionEn": "directory inside the theme (templates, blog_static/css and so on; the theme root if omitted)"
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "同名のファイルを上書きする（既定 true。false なら 409）",
+              "descriptionEn": "overwrite a file of the same name (default true; false gives 409)"
+            }
+          ],
+          "bodyKind": "multipart"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "theme-export-settings",
+        "get"
+      ],
+      "short": "Retrieve the theme export settings of a site",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/sites/{site_id}/themeExportSettings",
+          "tags": [
+            "Themes"
+          ],
+          "summary": "Retrieve the theme export settings of a site",
+          "description": "The settings the theme export screen saves, including the static folders. Applying a theme clears them.\n\n#### Permissions\n\n- export_theme on the site\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "theme-export-settings",
+        "update"
+      ],
+      "short": "Update the theme export settings of a site",
+      "ops": [
+        {
+          "method": "PUT",
+          "path": "/sites/{site_id}/themeExportSettings",
+          "tags": [
+            "Themes"
+          ],
+          "summary": "Update the theme export settings of a site",
+          "description": "Give staticDirectories and/or settings. Exporters left out of settings are kept. Applying a theme clears these settings, so set them after applying.\n\n#### Permissions\n\n- export_theme on the site\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ],
+          "body": [
+            {
+              "name": "staticDirectories",
+              "type": "array",
+              "description": "テーマに静的ファイルとして含めるフォルダ（サイトのパスの直下のフォルダ名。JSON の配列）",
+              "descriptionEn": "folders to include as static files (folder names right under the site path; a JSON array)"
+            },
+            {
+              "name": "settings",
+              "type": "object",
+              "description": "エクスポーターごとの設定（MT の保存形式。get の exporters に一覧があります）",
+              "descriptionEn": "settings per exporter, in the form MT stores them (get lists the exporters)"
+            }
+          ],
+          "bodyKind": "form"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "block-editor",
+        "blocks",
+        "list"
+      ],
+      "short": "Retrieve the custom blocks of a site",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/sites/{site_id}/blockEditor/blocks",
+          "tags": [
+            "BlockEditor"
+          ],
+          "summary": "Retrieve the custom blocks of a site",
+          "description": "Custom blocks of MTBlockEditor. Site 0 holds the global blocks.\n\n#### Permissions\n\n- edit_be_blocks (edit_templates)\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID。0 なら全体共通のブロック（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site; 0 for the global blocks (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "block-editor",
+        "blocks",
+        "create"
+      ],
+      "short": "Create a custom block",
+      "ops": [
+        {
+          "method": "POST",
+          "path": "/sites/{site_id}/blockEditor/blocks",
+          "tags": [
+            "BlockEditor"
+          ],
+          "summary": "Create a custom block",
+          "description": "identifier and label are required. wrap_root_block defaults to true, as in the admin screen.\n\n#### Permissions\n\n- edit_be_blocks (edit_templates)\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID。0 なら全体共通のブロック（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site; 0 for the global blocks (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ],
+          "body": [
+            {
+              "name": "block",
+              "type": "object",
+              "description": "ブロック（MT のブロック書き出しと同じ形。管理画面で書き出した JSON をそのまま渡せる）",
+              "descriptionEn": "the block, in the shape of MT's own block export (a JSON file exported from the admin screen works as is)",
+              "required": true,
+              "fields": [
+                "identifier",
+                "label",
+                "html",
+                "class_name",
+                "icon",
+                "can_remove_block",
+                "wrap_root_block",
+                "preview_header",
+                "block_display_options",
+                "show_preview"
+              ]
+            }
+          ],
+          "bodyKind": "form"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "block-editor",
+        "blocks",
+        "get"
+      ],
+      "short": "Retrieve a custom block",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/sites/{site_id}/blockEditor/blocks/{block_id}",
+          "tags": [
+            "BlockEditor"
+          ],
+          "summary": "Retrieve a custom block",
+          "description": "\n#### Permissions\n\n- edit_be_blocks (edit_templates)\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID。0 なら全体共通のブロック（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site; 0 for the global blocks (can be omitted when the profile has a default site)",
+              "required": true
+            },
+            {
+              "name": "block_id",
+              "type": "integer",
+              "description": "パスパラメータ block_id",
+              "descriptionEn": "path parameter block_id",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "block-editor",
+        "blocks",
+        "update"
+      ],
+      "short": "Update a custom block",
+      "ops": [
+        {
+          "method": "PUT",
+          "path": "/sites/{site_id}/blockEditor/blocks/{block_id}",
+          "tags": [
+            "BlockEditor"
+          ],
+          "summary": "Update a custom block",
+          "description": "Only the fields given are changed. Unknown field names are refused (400).\n\n#### Permissions\n\n- edit_be_blocks (edit_templates)\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID。0 なら全体共通のブロック（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site; 0 for the global blocks (can be omitted when the profile has a default site)",
+              "required": true
+            },
+            {
+              "name": "block_id",
+              "type": "integer",
+              "description": "パスパラメータ block_id",
+              "descriptionEn": "path parameter block_id",
+              "required": true
+            }
+          ],
+          "body": [
+            {
+              "name": "block",
+              "type": "object",
+              "description": "ブロック（MT のブロック書き出しと同じ形。管理画面で書き出した JSON をそのまま渡せる）",
+              "descriptionEn": "the block, in the shape of MT's own block export (a JSON file exported from the admin screen works as is)",
+              "required": true,
+              "fields": [
+                "identifier",
+                "label",
+                "html",
+                "class_name",
+                "icon",
+                "can_remove_block",
+                "wrap_root_block",
+                "preview_header",
+                "block_display_options",
+                "show_preview"
+              ]
+            }
+          ],
+          "bodyKind": "form"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "block-editor",
+        "blocks",
+        "delete"
+      ],
+      "short": "Delete a custom block",
+      "ops": [
+        {
+          "method": "DELETE",
+          "path": "/sites/{site_id}/blockEditor/blocks/{block_id}",
+          "tags": [
+            "BlockEditor"
+          ],
+          "summary": "Delete a custom block",
+          "description": "Entries that use the block keep their HTML.\n\n#### Permissions\n\n- edit_be_blocks (edit_templates)\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID。0 なら全体共通のブロック（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site; 0 for the global blocks (can be omitted when the profile has a default site)",
+              "required": true
+            },
+            {
+              "name": "block_id",
+              "type": "integer",
+              "description": "パスパラメータ block_id",
+              "descriptionEn": "path parameter block_id",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "users",
+        "api-password",
+        "issue"
+      ],
+      "short": "Issue a new Web Services Password",
+      "ops": [
+        {
+          "method": "POST",
+          "path": "/users/{user_id}/apiPassword/issue",
+          "tags": [
+            "Users"
+          ],
+          "summary": "Issue a new Web Services Password",
+          "description": "Replaces the Web Services Password and returns the new one, only this once. The old one stops working.\n\n#### Permissions\n\n- the user themselves (user-id me), or edit_other_profile\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "user_id",
+              "type": "string",
+              "description": "ユーザーID（me で自分）",
+              "descriptionEn": "user ID (me for yourself)",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "data-api",
+        "get"
+      ],
+      "short": "Retrieve whether the Data API is allowed on a site",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/sites/{site_id}/dataApi",
+          "tags": [
+            "Sites"
+          ],
+          "summary": "Retrieve whether the Data API is allowed on a site",
+          "description": "The Web Services setting of the site. System administrators pass even when it is off, unless SuperuserRespectsDataAPIDisableSite is set.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "data-api",
+        "update"
+      ],
+      "short": "Allow or disallow the Data API on a site",
+      "ops": [
+        {
+          "method": "PUT",
+          "path": "/sites/{site_id}/dataApi",
+          "tags": [
+            "Sites"
+          ],
+          "summary": "Allow or disallow the Data API on a site",
+          "description": "The Web Services setting of the site.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ],
+          "body": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "description": "Data API を許可する（true / false）",
+              "descriptionEn": "allow the Data API (true / false)",
+              "required": true
+            }
+          ],
+          "bodyKind": "form"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "assets",
+        "replace"
+      ],
+      "short": "Replace the file of an asset, keeping its ID and URL",
+      "ops": [
+        {
+          "method": "POST",
+          "path": "/sites/{site_id}/assets/{asset_id}/replace",
+          "tags": [
+            "Assets"
+          ],
+          "summary": "Replace the file of an asset, keeping its ID and URL",
+          "description": "The new file must have the same extension. The bytes are stored as sent (MT's upload-time image processing is not applied). Thumbnails and image dimensions follow the new file.\n\n#### Permissions\n\n- edit_assets on the site\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            },
+            {
+              "name": "asset_id",
+              "type": "integer",
+              "description": "パスパラメータ asset_id",
+              "descriptionEn": "path parameter asset_id",
+              "required": true
+            }
+          ],
+          "body": [
+            {
+              "name": "file",
+              "type": "file",
+              "description": "新しいファイル（拡張子は元と同じ）",
+              "descriptionEn": "the new file (same extension as before)",
+              "required": true
+            }
+          ],
+          "bodyKind": "multipart"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "files",
+        "upload"
+      ],
+      "short": "Upload a file under the site path without making it an asset",
+      "ops": [
+        {
+          "method": "POST",
+          "path": "/sites/{site_id}/files/upload",
+          "tags": [
+            "Sites"
+          ],
+          "summary": "Upload a file under the site path without making it an asset",
+          "description": "For files assets cannot hold (.js, .html and so on). Extensions are limited to MtbProFileExtensions; executable types are always refused. Needs \"MtbProAllowFileUpload 1\" in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ],
+          "body": [
+            {
+              "name": "file",
+              "type": "file",
+              "description": "送るファイル",
+              "descriptionEn": "the file to send",
+              "required": true
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "description": "サイトのパスからの送り先ディレクトリ（/js など。省くとサイトの直下）",
+              "descriptionEn": "directory under the site path (/js and so on; the site root if omitted)"
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "同名のファイルを上書きする（既定 true。false なら 409）",
+              "descriptionEn": "overwrite a file of the same name (default true; false gives 409)"
+            }
+          ],
+          "bodyKind": "multipart"
+        }
+      ]
+    },
+    {
+      "command": [
+        "sites",
+        "files",
+        "delete"
+      ],
+      "short": "Delete a file under the site path",
+      "ops": [
+        {
+          "method": "DELETE",
+          "path": "/sites/{site_id}/files",
+          "tags": [
+            "Sites"
+          ],
+          "summary": "Delete a file under the site path",
+          "description": "Only the extensions in MtbProFileExtensions. Files MT publishes can be deleted too; they come back on the next rebuild.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "pathParams": [
+            {
+              "name": "site_id",
+              "type": "integer",
+              "description": "対象サイトのID（プロファイルに既定サイトがあれば省略できます）",
+              "descriptionEn": "ID of the target site (can be omitted when the profile has a default site)",
+              "required": true
+            }
+          ],
+          "query": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "サイトのパスからのファイルの場所（/js/app.js など）",
+              "descriptionEn": "the file under the site path (/js/app.js and so on)",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "audit-logs",
+        "list"
+      ],
+      "short": "Retrieve the Data API audit log",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/auditLogs",
+          "tags": [
+            "AuditLogs"
+          ],
+          "summary": "Retrieve the Data API audit log",
+          "description": "Every Data API call that changes something (and reads, when MtbProAuditReads is on): who, when, which endpoint, what was sent, and the result. Secrets are redacted and long values are truncated with their length and SHA-256; files are recorded by name, size and SHA-256. Times are UTC. There is no endpoint to delete entries.\n\nProvided by the MtbPro plugin.\n\n#### Permissions\n\n- system administrator",
+          "query": [
+            {
+              "name": "since",
+              "type": "string",
+              "description": "この日時以降（2026-10-25、2026-10-25T09:00:00+09:00。時差の無い指定は UTC）",
+              "descriptionEn": "from this date (2026-10-25 or 2026-10-25T09:00:00+09:00; no offset means UTC)"
+            },
+            {
+              "name": "until",
+              "type": "string",
+              "description": "この日時まで",
+              "descriptionEn": "up to this date"
+            },
+            {
+              "name": "userName",
+              "type": "string",
+              "description": "呼び出した人のサインイン名",
+              "descriptionEn": "sign-in name of the caller"
+            },
+            {
+              "name": "userId",
+              "type": "integer",
+              "description": "呼び出した人のユーザーID",
+              "descriptionEn": "user ID of the caller"
+            },
+            {
+              "name": "siteId",
+              "type": "integer",
+              "description": "呼び出したサイト",
+              "descriptionEn": "site the call was made in"
+            },
+            {
+              "name": "endpoint",
+              "type": "string",
+              "description": "エンドポイント ID（update_entry、upload_asset など。mtb endpoints list の id）",
+              "descriptionEn": "endpoint ID (update_entry, upload_asset and so on; the id in mtb endpoints list)"
+            },
+            {
+              "name": "method",
+              "type": "string",
+              "description": "HTTP メソッド",
+              "descriptionEn": "HTTP method",
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE"
+              ]
+            },
+            {
+              "name": "status",
+              "type": "integer",
+              "description": "結果の HTTP ステータス（0 は完了しなかった）",
+              "descriptionEn": "HTTP status of the result (0 = did not complete)"
+            },
+            {
+              "name": "failed",
+              "type": "boolean",
+              "description": "成功（200）以外だけ。完了しなかったものも含む",
+              "descriptionEn": "only calls that did not succeed (anything but 200, including ones that did not complete)"
+            },
+            {
+              "name": "note",
+              "type": "string",
+              "description": "作業の説明（--audit-note）の一部",
+              "descriptionEn": "part of the work description sent with --audit-note"
+            },
+            {
+              "name": "includeAuditReads",
+              "type": "boolean",
+              "description": "監査ログを読んだ記録も出す（既定では除く。読むたびに増えてページがずれるため）",
+              "descriptionEn": "also list the reads of this audit log (left out by default; they grow while you page)"
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "description": "件数（既定 50、最大 1000）",
+              "descriptionEn": "number of entries (default 50, at most 1000)"
+            },
+            {
+              "name": "offset",
+              "type": "integer",
+              "description": "先頭から飛ばす件数",
+              "descriptionEn": "entries to skip"
+            },
+            {
+              "name": "sortOrder",
+              "type": "string",
+              "description": "descend（新しい順、既定）か ascend",
+              "descriptionEn": "descend (newest first, default) or ascend",
+              "enum": [
+                "descend",
+                "ascend"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "audit-logs",
+        "get"
+      ],
+      "short": "Retrieve one entry of the Data API audit log",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/auditLogs/{audit_log_id}",
+          "tags": [
+            "AuditLogs"
+          ],
+          "summary": "Retrieve one entry of the Data API audit log",
+          "description": "One audit log entry.\n\nProvided by the MtbPro plugin.\n\n#### Permissions\n\n- system administrator",
+          "pathParams": [
+            {
+              "name": "audit_log_id",
+              "type": "integer",
+              "description": "パスパラメータ audit_log_id",
+              "descriptionEn": "path parameter audit_log_id",
+              "required": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

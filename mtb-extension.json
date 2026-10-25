@@ -1,0 +1,36 @@
+{
+  "name": "mtb-pro",
+  "version": "0.1.0",
+  "description": "What only the admin screen can do (authors, theme files and export settings, custom blocks, Web Services Passwords, the Data API setting of a site, asset replacement, site files) and a Data API audit log (needs the MtbPro MT plugin)",
+  "descriptionJa": "管理画面でしかできない操作（作成者・テーマのファイルと書き出し設定・カスタムブロック・Webサービスパスワード・サイトの Data API 設定・アセットの差し替え・サイトのファイル）と、Data API の監査ログ。MT 側に MtbPro プラグインが要る",
+  "requires": {
+    "mtPlugin": {
+      "name": "MtbPro",
+      "version": "0.1.0",
+      "url": "https://github.com/ideamans/mt-plugin-mtb-pro"
+    },
+    "endpoints": [
+      "update_entry_author",
+      "update_page_author",
+      "upload_theme_file",
+      "get_theme_export_settings",
+      "update_theme_export_settings",
+      "list_block_editor_blocks",
+      "create_block_editor_block",
+      "get_block_editor_block",
+      "update_block_editor_block",
+      "delete_block_editor_block",
+      "issue_api_password",
+      "get_site_data_api",
+      "update_site_data_api",
+      "replace_asset",
+      "upload_site_file",
+      "delete_site_file",
+      "list_audit_logs",
+      "get_audit_log"
+    ]
+  },
+  "spec": "spec.json",
+  "llm": "llm.md",
+  "claudePlugin": "plugins/mtb-pro"
+}
