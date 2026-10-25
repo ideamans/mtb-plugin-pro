@@ -1,0 +1,116 @@
+# 拡張のコマンドが送るもの。python3 tests/dry_run.py で突き合わせる。
+# 1件は「## 名前」「$ mtb コマンド（--dry-run は自動で付く）」「期待する出力」。
+# 期待値を直すときは UPDATE=1 で書き直し、差分を必ず読むこと。
+
+## 作成者: 記事を名前で
+$ mtb sites entries author update 1 42 --author-name editor
+PUT https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/entries/42/author
+  authorName=editor
+
+## 作成者: 記事を ID で、リビジョンを残さない
+$ mtb sites entries author update --site-id 1 --entry-id 42 --author-id 3 --save-revision 0
+PUT https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/entries/42/author?saveRevision=0
+  authorId=3
+
+## 作成者: ウェブページ
+$ mtb sites pages author update 1 7 --author-name editor
+PUT https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/pages/7/author
+  authorName=editor
+
+## テーマ: 1ファイルを下の階層へ、上書きしない
+$ mtb themes files upload my-theme --file tests/fixtures/theme/templates/main_index.mtml --path templates --overwrite false
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/themes/my-theme/files/upload
+  overwrite=false
+  path=templates
+  file=@main_index.mtml (17 bytes)
+
+## テーマ: ディレクトリを階層ごと（--dir）
+$ mtb themes files upload my-theme --dir tests/fixtures/theme
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/themes/my-theme/files/upload
+  path=/blog_static/css
+  file=@tests/fixtures/theme/blog_static/css/site.css
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/themes/my-theme/files/upload
+  path=/templates
+  file=@tests/fixtures/theme/templates/main_index.mtml
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/themes/my-theme/files/upload
+  file=@tests/fixtures/theme/theme.yaml
+  (3 files)
+
+## テーマ: 書き出し設定を読む
+$ mtb sites theme-export-settings get 1
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/themeExportSettings
+
+## テーマ: 書き出しの静的フォルダ
+$ mtb sites theme-export-settings update 1 --static-directories '["css","js"]'
+PUT https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/themeExportSettings
+  staticDirectories=["css","js"]
+
+## テーマ: エクスポーター単位の設定
+$ mtb sites theme-export-settings update 1 --settings '{"blog_static_files":{"static_directories":"css"}}'
+PUT https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/themeExportSettings
+  settings={"blog_static_files":{"static_directories":"css"}}
+
+## カスタムブロック: 全体共通の一覧
+$ mtb sites block-editor blocks list 0
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/0/blockEditor/blocks
+
+## カスタムブロック: 作る（--set で組み立て）
+$ mtb sites block-editor blocks create 1 --set block.identifier=note --set block.label=Note --set 'block.html=<p>x</p>'
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/blockEditor/blocks
+  block={"html":"<p>x</p>","identifier":"note","label":"Note"}
+
+## カスタムブロック: 1件
+$ mtb sites block-editor blocks get 1 5
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/blockEditor/blocks/5
+
+## カスタムブロック: 書いた項目だけ変える（--set-json）
+$ mtb sites block-editor blocks update 1 5 --set block.label=Notice --set-json block.show_preview=false
+PUT https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/blockEditor/blocks/5
+  block={"label":"Notice","show_preview":false}
+
+## カスタムブロック: 消す（--dry-run では送らない）
+$ mtb sites block-editor blocks delete 1 5
+DELETE https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/blockEditor/blocks/5
+  (destructive operation; running it for real needs --yes)
+
+## Webサービスパスワード: 自分の分
+$ mtb users api-password issue me
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/users/me/apiPassword/issue
+
+## Data API: 読む
+$ mtb sites data-api get 1
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/dataApi
+
+## Data API: 禁止する
+$ mtb sites data-api update 1 --enabled false
+PUT https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/dataApi
+  enabled=false
+
+## アセット: 差し替え
+$ mtb sites assets replace 1 42 --file tests/fixtures/logo.png
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/assets/42/replace
+  file=@logo.png (3 bytes)
+
+## サイトのファイル: ディレクトリを /js へ
+$ mtb sites files upload 1 --dir tests/fixtures/site/js --path /js
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/files/upload
+  path=/js
+  file=@tests/fixtures/site/js/app.js
+  (1 files)
+
+## サイトのファイル: 消す
+$ mtb sites files delete 1 --path /js/app.js
+DELETE https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/files?path=%2Fjs%2Fapp.js
+  (destructive operation; running it for real needs --yes)
+
+## 監査ログ: 絞り込み
+$ mtb audit-logs list --since 2026-10-01T00:00:00+09:00 --user-name writer --endpoint update_entry --failed true --note 移行 --limit 100
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/auditLogs?endpoint=update_entry&failed=true&limit=100&note=%E7%A7%BB%E8%A1%8C&since=2026-10-01T00%3A00%3A00%2B09%3A00&userName=writer
+
+## 監査ログ: 閲覧の記録も出す
+$ mtb audit-logs list --include-audit-reads true --sort-order ascend
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/auditLogs?includeAuditReads=true&sortOrder=ascend
+
+## 監査ログ: 1件
+$ mtb audit-logs get 123
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/auditLogs/123

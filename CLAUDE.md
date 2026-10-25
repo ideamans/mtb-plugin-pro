@@ -37,12 +37,26 @@ mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）�
   mtb 側でアセットのアップロードにだけ付くようにしてある
 - パスパラメータの説明は mtb 本体の定義と同じ文言にそろえる
 
+## テスト
+
+**変えたら `make test`**（validate --strict・dry-run・contract）。本物の MT に触れる環境があれば
+`MTB_PROFILE=<管理者のプロファイル> make e2e` も。
+
+- **コマンドを足したら `tests/dry-run.txt` に1件足す。** 期待値を直すときは
+  `UPDATE=1 python3 tests/dry_run.py` で書き直し、**差分を読んでから**コミットする
+  （書き直しは何でも通してしまう）
+- **contract が落ちたら、どちらのリポジトリが正しいかを決めてから直す。** 拡張の定義を
+  プラグインに合わせるのか、プラグインを直すのか。黙って片方を合わせない
+- contract の「パラメータを読んでいない」は、プラグインが `param('x')`・手助けの関数
+  （`json_param($app, 'x')`）・対応表（`[ x => 'col' ]`）のどれでも読まない名前を指す。
+  新しい読み方を足したら `read_param_names` も直す（自己テストあり）
+- e2e は Webサービスパスワードの再発行を、`E2E_OTHER_USER_ID` を渡したときだけ試す
+  （自分の分を再発行するとプロファイルのパスワードが無効になる）
+
 ## 確認
 
 ```bash
-make validate
+make test
 MTB_EXTENSIONS_PATH=$PWD mtb extensions check mtb-pro
 MTB_EXTENSIONS_PATH=$PWD mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'
 ```
-
-実機での通し確認の手順は MT 側の CLAUDE.md にある。

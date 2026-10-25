@@ -58,10 +58,29 @@ claude --plugin-dir ./mtb-plugin-pro/plugins/mtb-pro   # 試すなら
 ## 開発
 
 ```bash
-make validate                                               # mtb extensions validate .
 MTB_EXTENSIONS_PATH=$PWD mtb themes files upload --help     # 入れずに試す
+make test                                                   # 手元と CI で流すテスト一式
+MTB_PROFILE=aws-test make e2e                               # 本物の MT に対して一通り（手動）
 make install                                                # mtb extensions install . --force
 ```
+
+## テスト
+
+拡張はコードを持たないので、「宣言が正しいか」「送るものが正しいか」「MT プラグインと
+食い違っていないか」「本物の MT で動くか」の4段で確かめます。
+
+| | 何を見るか | どう流すか |
+| --- | --- | --- |
+| `make validate` | マニフェストと定義が読める・既存のコマンドとぶつからない・同梱の Claude Code のプラグインの版と書式 | `mtb extensions validate . --strict` |
+| `make dry-run` | 全コマンドが送るメソッド・パス・パラメータ（`--dir` の階層の写し方も） | `tests/dry-run.txt` の期待値と `--dry-run` の出力を突き合わせる |
+| `make contract` | MtbPro との約束（経路・メソッド・エンドポイント ID・OpenAPI 定義・**送るパラメータ名をプラグインが読んでいるか**・版） | 隣の `../mt-plugin-mtb-pro` を読む（`MT_PLUGIN_DIR` で場所を変えられる。無ければ飛ばす） |
+| `make e2e` | 本物の MT に対して全機能を一通り（作ったものは片付ける） | `MTB_PROFILE` にシステム管理者のプロファイル。手動 |
+
+`make test` は前の3つ。CI も同じです（`.github/workflows/test.yml`）。CI は mtb 本体と
+mt-plugin-mtb-pro を取ってくるので、両方を読めるトークンを secret `MTB_REPO_TOKEN` に置いてください。
+
+期待値（`tests/dry-run.txt`）は、コマンドを足したら1件足し、定義を変えたら
+`UPDATE=1 python3 tests/dry_run.py` で書き直して**差分を読んで**からコミットします。
 
 ## ライセンス
 
