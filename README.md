@@ -17,6 +17,7 @@ MT プラグイン [MtbPro](https://github.com/ideamans/mt-plugin-mtb-pro) が�
 | Data API の監査ログを見る | `mtb audit-logs list` / `get` |
 | 利用者の一括の取り込み・書き出し（行ごとの結果つき。Movable Type Advanced） | `mtb users bulk import` / `export` |
 | LDAP の設定の診断と、変わったものを返す同期（Movable Type Advanced） | `mtb directory get` / `synchronize` |
+| どのエンドポイントが開いているか（運用時は MT の管理画面で閉じられる） | `mtb endpoint-policy get` |
 
 生成コマンドと同じ組み立てなので `--set` `--fields` `--extract` `--dry-run`、
 ファイルを送るコマンドでは `--dir`（ディレクトリを階層ごと送る）が効きます。
@@ -41,6 +42,9 @@ mtb extensions check mtb-pro        # MT 側にプラグインが入っている
 
 テーマとサイトのファイルを送るコマンドは、MT 側の `mt-config.cgi` に
 `MtbProAllowFileUpload 1` が要ります（既定では無効）。
+
+運用に入ったら、MT の管理画面（システム > プラグイン > MtbPro > 設定）で危ないエンドポイントを
+閉じられます。閉じたものは 403 で断られ、Data API から開ける口はありません。
 
 Claude Code には同梱のプラグイン（`plugins/mtb-pro`、スキル `mtb-pro`）を入れます。
 

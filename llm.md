@@ -14,6 +14,7 @@
 | Data API で何がされたかを見直す（監査） | `audit-logs list` / `audit-logs get` |
 | 利用者を一括で登録・更新・削除する（行ごとの結果つき。MTA） | `users bulk import` / `users bulk export` |
 | LDAP の設定を診断する・同期して何が変わったかを見る（MTA） | `directory get` / `directory synchronize` |
+| どのエンドポイントが開いているかを見る（運用時は閉じられている） | `endpoint-policy get` |
 
 ## ファイルを書く操作は既定で無効
 
@@ -241,6 +242,36 @@ mtb directory synchronize --groups false            # 利用者だけ
   そのサイトの権限が要る（無ければ 400 `cannot be the author`）
 - 同じ作成者なら何もしない。システムログに変更が残る
 
+## 運用時に閉じられたエンドポイント
+
+MtbPro のエンドポイントは、MT の管理画面（システム > プラグイン > MtbPro > 設定）で開け閉めできる。
+構築のあいだは全部を開け、運用に入ったら危ないものを閉じる、という使い方。
+
+- 閉じたものを呼ぶと **403 `turned off in the MtbPro plugin settings`**。権限の問題ではないので、
+  プロファイルやロールを変えても通らない。開けるかどうかは利用者（MT の管理者）が決めること
+- **Data API から開ける口は無い**（わざと）。エージェントが自分で開けようとしない
+- 作業の前に `mtb endpoint-policy get` で、使うものが開いているかを見ておくとよい。
+  サインインしていれば誰でも読める
+
+```bash
+mtb endpoint-policy get --extract restricted                      # true なら運用時（選んだものだけ）
+mtb endpoint-policy get                                           # items の allowed が false のものが閉じている
+```
+
+段（`group`）は危なさの順に4つ。運用時のおすすめは「読み取り」と「コンテンツ」だけを開けること。
+
+| group | エンドポイント |
+| --- | --- |
+| `read` 読み取り | テーマ書き出し設定・カスタムブロックを読む、サイトの Data API の許可を読む、`directory get` |
+| `content` コンテンツの編集 | 作成者の変更、アセットの差し替え、カスタムブロックの作成・変更・削除、テーマ書き出し設定の変更 |
+| `files` サーバのファイル | テーマ・サイトのファイルの書き込みと削除（`MtbProAllowFileUpload 1` も要る） |
+| `access` 権限と利用者 | Webサービスパスワードの発行、サイトの Data API の許可、利用者の一括の書き出し・取り込み、LDAP の同期 |
+| `always` 閉じられない | 監査ログ（`audit-logs`）と `endpoint-policy get` |
+
+一度絞ると、MtbPro の版を上げて増えたエンドポイントは**閉じたまま**になる（管理画面で開ける）。
+絞れるのは MtbPro のエンドポイントだけで、MT 本体の Data API は MT のロールで絞る。
+閉じたものへの呼び出しも監査ログに 403 で残る。
+
 ## 失敗したとき
 
 | 症状 | 原因 |
@@ -249,6 +280,7 @@ mtb directory synchronize --groups false            # 利用者だけ
 | 404 そのほか（`File not found` など） | 対象が無い。ID・パス・サイトを確かめる（プラグインはある） |
 | 403 `File upload is disabled` | `MtbProAllowFileUpload 1` が無い。利用者に頼む |
 | 403 `Only a system administrator` | システム管理者のプロファイルで |
+| 403 `turned off in the MtbPro plugin settings` | 運用時に閉じられている（上の「運用時に閉じられたエンドポイント」）。利用者に伝える。権限の問題ではない |
 | 403 `Forbidden`（文面なし） | そのサイトの Data API が無効（上の ③） |
 | 400 `This type of file is not allowed` | 拡張子。サイトのファイルは許可リスト、実行形式は常に不可 |
 | 409 `already exists` | `--overwrite false` を付けた／ブロックの identifier の重複 |

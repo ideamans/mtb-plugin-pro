@@ -85,3 +85,24 @@ MTA 9.3.0 の配布 zip を `../mt-launcher` で手元に立て（MT 認証と�
 - 利用者の作成で入れ子の JSON に入ったパスワード（`user={"password":…}`、一括の行）が、監査ログに平文で残っていた
   （セキュリティの点検の 1 番）。JSON の値の中のキーも伏せるようにした。`authorization` とクエリ文字列も伏せる
 - OpenLDAP の `groupOfNames` ではメンバーを結べない（MT は DN を `distinguishedName` で探す）。`posixGroup` にした
+
+## 運用時にエンドポイントを閉じる（2026-10-26・MtbPro 0.3.0 / mtb-pro 0.3.0）
+
+手元の MTA（`../mt-launcher`、localhost:8080）で、管理画面から設定して Data API で確かめた。
+
+| | ユースケース | 確かめたこと |
+| --- | --- | --- |
+| UC15 | 構築を終えて運用に入る。危ないものだけ閉じる | 管理画面（システム > プラグイン > MtbPro > 設定）で「チェックしたものだけ許可」＋「おすすめをチェック」で保存（Playwright）。`endpoint-policy get` で読み取りとコンテンツの12本が開き、ファイルと権限・利用者の8本が閉じた |
+| UC16 | エージェントが閉じたものを呼ぶ | `sites data-api update`・`sites files upload` が 403 `turned off in the MtbPro plugin settings`（終了コード 3）。監査ログに 403 で残る。開いている `sites data-api get` と `audit-logs` は通る |
+| UC17 | 構築に戻す | 「すべて許可」で全部が開き、`e2e-mta`（16件）がそのまま通る |
+
+見つかったこと:
+
+- **mtb 本体の 403 の助言が逆を向いた。** 文面の「A system administrator can turn it on」に反応して
+  「システム管理者のプロファイルで」と添えた（呼んだのはシステム管理者）。エージェントはプロファイルを
+  持ち替えて遠回りする。mtb 本体で「turned off」を先に見て「権限の問題ではない。利用者に伝える」に変え、
+  管理者の助言は `Only a system administrator` のときだけにした
+- 本体の `pre_run_data_api` は戻り値を見ないので、コールバックでは止められない。MtbPro の handler をすべて
+  関所（`Policy::run`）にした。MT 本体のエンドポイントはこの仕組みでは絞れない（MT のロールで絞る）
+- 手元の mt-launcher は MT 本体を読み取り専用でマウントしているので、`make e2e` のテーマの書き込みは 500 で落ちる
+  （設定とは無関係。e2e は AWS の MT で流す）

@@ -139,3 +139,7 @@ $ mtb users bulk import --file tests/fixtures/users.csv --encoding utf8
 POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/users/bulk
   encoding=utf8
   file=@users.csv (121 bytes)
+
+## 開いているエンドポイント
+$ mtb endpoint-policy get
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/endpointPolicy

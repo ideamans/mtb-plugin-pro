@@ -85,6 +85,12 @@
         "bulk"
       ],
       "short": "Bulk users: export and import with a result per row (MtbPro, Movable Type Advanced)"
+    },
+    {
+      "command": [
+        "endpoint-policy"
+      ],
+      "short": "Which MtbPro endpoints are open (set in the admin screen)"
     }
   ],
   "commands": [
@@ -1043,6 +1049,24 @@
               "required": true
             }
           ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "endpoint-policy",
+        "get"
+      ],
+      "short": "Retrieve which MtbPro endpoints are open",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/endpointPolicy",
+          "tags": [
+            "MtbPro"
+          ],
+          "summary": "Retrieve which MtbPro endpoints are open",
+          "description": "Whether the MtbPro endpoints are restricted (restricted), and for each endpoint its group (read, content, files, access, always) and whether it is allowed. A closed endpoint answers 403 with \"turned off in the MtbPro plugin settings\". Which ones are open is chosen in the admin screen (System > Plugins > MtbPro > Settings); there is no endpoint to change it. This endpoint and the audit log are always open.\n\n#### Permissions\n\n- any signed-in user\n\nProvided by the MtbPro plugin."
         }
       ]
     }

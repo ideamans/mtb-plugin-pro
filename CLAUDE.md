@@ -1,7 +1,7 @@
 # CLAUDE.md — mtb-plugin-pro
 
-mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）の22本の
-エンドポイント（管理画面でしかできなかった操作16本・監査ログを読む2本・Movable Type Advanced の利用者の一括処理と LDAP の4本）にコマンドを与える。
+mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）の23本の
+エンドポイント（管理画面でしかできなかった操作16本・監査ログを読む2本・Movable Type Advanced の利用者の一括処理と LDAP の4本・開いているエンドポイントを読む1本）にコマンドを与える。
 **商用パッケージ**（mtb 本体は OSS）。ライセンス表記を MIT に戻さないこと。**コードは無く、宣言だけ**（JSON と Markdown）。
 読み込むのは mtb の `internal/extension`、仕組みは mtb の README「拡張」と CLAUDE.md「拡張」。
 
@@ -23,7 +23,7 @@ mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）�
 ## 定義の書き方
 
 - **コマンド名は mtb の生成コマンドと同じ規則**（mtb の `internal/llmdocs/10-endpoints.md`）。
-  外したのは、規則どおりだと意味を取り違える次の3組だけ:
+  外したのは、規則どおりだと意味を取り違える次のものだけ:
 
   | パス | 規則どおり | 採った名前 | 理由 |
   | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）�
   | `POST /users/{id}/apiPassword/issue` | `issue create` | `api-password issue` | 末尾の動詞 issue が本体の動詞表に無い |
   | `GET /directory` | `list` | `get` | 1件（設定の診断）を返す |
   | `POST /directory/synchronize` | `synchronize create` | `synchronize` | 末尾の動詞。本体の `users synchronize` にそろえる |
+  | `GET /endpointPolicy` | `list` | `get` | 1件（設定）を返す |
   | `GET /users/bulk` / `POST /users/bulk` | `bulk list` / `bulk create` | `bulk export` / `bulk import` | 一覧でも作成でもない（行の書き出しと、登録・更新・削除の取り込み） |
 
 - 新しい中間ノードは `groups` に書く。書かないと読み込まれない

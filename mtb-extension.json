@@ -1,12 +1,12 @@
 {
   "name": "mtb-pro",
-  "version": "0.2.0",
-  "description": "What only the admin screen can do (authors, theme files and export settings, custom blocks, Web Services Passwords, the Data API setting of a site, asset replacement, site files), bulk users and LDAP synchronization on Movable Type Advanced, and a Data API audit log (needs the MtbPro MT plugin)",
-  "descriptionJa": "管理画面でしかできない操作（作成者・テーマのファイルと書き出し設定・カスタムブロック・Webサービスパスワード・サイトの Data API 設定・アセットの差し替え・サイトのファイル）、Movable Type Advanced での利用者の一括処理と LDAP の同期、Data API の監査ログ。MT 側に MtbPro プラグインが要る",
+  "version": "0.3.0",
+  "description": "What only the admin screen can do (authors, theme files and export settings, custom blocks, Web Services Passwords, the Data API setting of a site, asset replacement, site files), bulk users and LDAP synchronization on Movable Type Advanced, a Data API audit log, and a switch in the plugin settings that closes endpoints for operation (needs the MtbPro MT plugin)",
+  "descriptionJa": "管理画面でしかできない操作（作成者・テーマのファイルと書き出し設定・カスタムブロック・Webサービスパスワード・サイトの Data API 設定・アセットの差し替え・サイトのファイル）、Movable Type Advanced での利用者の一括処理と LDAP の同期、Data API の監査ログ、運用時にエンドポイントを閉じるプラグイン設定。MT 側に MtbPro プラグインが要る",
   "requires": {
     "mtPlugin": {
       "name": "MtbPro",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "url": "https://github.com/ideamans/mt-plugin-mtb-pro"
     },
     "endpoints": [
@@ -31,7 +31,8 @@
       "export_users_bulk",
       "import_users_bulk",
       "list_audit_logs",
-      "get_audit_log"
+      "get_audit_log",
+      "get_endpoint_policy"
     ]
   },
   "spec": "spec.json",

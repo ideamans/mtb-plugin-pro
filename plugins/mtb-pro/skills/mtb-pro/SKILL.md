@@ -45,6 +45,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | Put .js/.html on a site | `mtb sites files upload <site> --dir <dir> --path /js` (remove stale files one by one with `sites files delete`) |
 | Review what was done through the Data API | `mtb audit-logs list --since <date> [--user-name …] [--endpoint …] [--failed true] [--note …]` |
 | Users in bulk (Movable Type Advanced) | `mtb users bulk import --users @rows.json --validate-only true`, then without it; `mtb users bulk export --output csv --extract csv --out users.csv` |
+| Which MtbPro endpoints are open | `mtb endpoint-policy get` (any signed-in user; closed ones have `allowed: false`) |
 | LDAP (Movable Type Advanced) | `mtb directory get [--test true]` first, then `mtb directory synchronize` and read what changed |
 
 `--dry-run` shows any request without sending it.
@@ -56,6 +57,12 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   mt-config.cgi has `MtbProAllowFileUpload 1`. That is the user's decision about
   their server — report it, never try to change it. Only system administrators can
   use them.
+- **Endpoints can be closed for operation.** A system administrator chooses in the
+  admin screen (System > Plugins > MtbPro > Settings) which MtbPro endpoints stay open;
+  a closed one answers 403 `turned off in the MtbPro plugin settings`. It is not a
+  permission problem — switching profiles or roles will not help. There is
+  deliberately no way to open it through the Data API: report which endpoint is closed
+  and let the user decide. Check `mtb endpoint-policy get` before a long job.
 - Executable types (.php, .cgi, .sh, …) and dotfiles (.htaccess) are always refused.
   Site files are limited to the allow-list in `MtbProFileExtensions`.
 - **Issuing a Web Services Password invalidates the old one.** The value is returned
@@ -117,6 +124,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | 404 with another message (`File not found`, `Block not found`) | The target does not exist; check IDs, path and site |
 | 403 `File upload is disabled` | Ask the user to add `MtbProAllowFileUpload 1` to mt-config.cgi |
 | 403 `Only a system administrator` | Use a system administrator's profile |
+| 403 `turned off in the MtbPro plugin settings` | Closed for operation. Tell the user which endpoint; they open it in the admin screen. Do not look for a workaround |
 | 403 `Forbidden` (no message) | `mtb sites data-api get <site>`; ask before enabling it |
 | 400 `cannot be the author` | Grant the new author a role on the site first (confirm with the user) |
 | 409 `already exists` | `--overwrite false` was given, or a block identifier is taken |

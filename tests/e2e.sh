@@ -41,6 +41,12 @@ echo "# $TAG on $(m profile show 2>/dev/null | awk '/Base URL/{print $3}') site 
 
 m extensions check mtb-pro >/dev/null && ok "MT 側に MtbPro のエンドポイントがそろっている" || ng "extensions check"
 
+# --- 開いているエンドポイント（運用時の設定。開け閉めは管理画面でだけなので、ここでは読むだけ） ---
+check "開いているエンドポイントを読める（23本）" 23 "$(m endpoint-policy get --extract totalResults)"
+if [ "$(m endpoint-policy get --extract restricted)" = true ]; then
+  echo "# MtbPro は運用時の設定（選んだものだけ許可）になっている。閉じたものがあると以下は落ちる。管理画面で「すべて許可」に戻してから流す" >&2
+fi
+
 me=$(m users get me --extract name)
 me_display=$(m users get me --extract displayName)
 
