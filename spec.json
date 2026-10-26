@@ -72,6 +72,19 @@
         "audit-logs"
       ],
       "short": "Data API audit log (MtbPro)"
+    },
+    {
+      "command": [
+        "directory"
+      ],
+      "short": "User directory: LDAP diagnosis and synchronization (MtbPro, Movable Type Advanced)"
+    },
+    {
+      "command": [
+        "users",
+        "bulk"
+      ],
+      "short": "Bulk users: export and import with a result per row (MtbPro, Movable Type Advanced)"
     }
   ],
   "commands": [
@@ -753,6 +766,142 @@
               "required": true
             }
           ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "directory",
+        "get"
+      ],
+      "short": "Check the user directory setup (Movable Type Advanced, LDAP)",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/directory",
+          "tags": [
+            "Users"
+          ],
+          "summary": "Check the user directory setup (Movable Type Advanced, LDAP)",
+          "description": "How users are managed (Movable Type or LDAP), whether bulk import/export or synchronization can be used, and checks for the settings that make synchronization silently do nothing: administrators not linked to LDAP, LDAPUserSyncAttributes empty, LDAPGroupFilter empty, LDAPUserGroupMemberAttribute empty. ok is false when a check fails. Works on any Movable Type (enterprise is false without Enterprise.pack). With --test it also searches LDAP and counts users and groups, changing nothing.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "query": [
+            {
+              "name": "test",
+              "type": "boolean",
+              "description": "LDAP に実際につないで、利用者とグループを数える（何も変えない）",
+              "descriptionEn": "also connect to LDAP and count users and groups (changes nothing)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "directory",
+        "synchronize"
+      ],
+      "short": "Synchronize users and groups with LDAP and report what changed",
+      "ops": [
+        {
+          "method": "POST",
+          "path": "/directory/synchronize",
+          "tags": [
+            "Users"
+          ],
+          "summary": "Synchronize users and groups with LDAP and report what changed",
+          "description": "Runs the same synchronization as users synchronize and groups synchronize, then compares before and after: users and groups created, changed (old and new values) and removed, and the warnings and errors Movable Type wrote only to its log. status is failed when anything failed, even where the core endpoints answer success. Synchronization can disable users that left LDAP. Needs AuthenticationModule LDAP and ExternalUserManagement 1 (409 otherwise, for anyone: not a permission problem). Needs Enterprise.pack (Movable Type Advanced); without it the answer is 409.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "body": [
+            {
+              "name": "users",
+              "type": "boolean",
+              "description": "利用者を同期する（既定 true）",
+              "descriptionEn": "synchronize users (default true)"
+            },
+            {
+              "name": "groups",
+              "type": "boolean",
+              "description": "グループを同期する（既定は ExternalGroupManagement が有効なら true）",
+              "descriptionEn": "synchronize groups (default true when ExternalGroupManagement is on)"
+            }
+          ],
+          "bodyKind": "form"
+        }
+      ]
+    },
+    {
+      "command": [
+        "users",
+        "bulk",
+        "export"
+      ],
+      "short": "Export users as rows for bulk import (UTF-8)",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/users/bulk",
+          "tags": [
+            "Users"
+          ],
+          "summary": "Export users as rows for bulk import",
+          "description": "Every user as an update row (command, name, newName, displayName, email, language) in UTF-8: JSON items, or CSV in csv with --output csv. The core users export answers Shift_JIS on Japanese installations; this does not. The rows can be edited and given back to users bulk import. Works on any Movable Type.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "query": [
+            {
+              "name": "output",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "description": "json（既定）か csv（応答の csv に UTF-8 の CSV。--extract csv --out users.csv で保存）",
+              "descriptionEn": "json (default) or csv (UTF-8 CSV in csv; save it with --extract csv --out users.csv)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": [
+        "users",
+        "bulk",
+        "import"
+      ],
+      "short": "Register, update and delete users in bulk, with a result for each row",
+      "ops": [
+        {
+          "method": "POST",
+          "path": "/users/bulk",
+          "tags": [
+            "Users"
+          ],
+          "summary": "Register, update and delete users in bulk, with a result for each row",
+          "description": "Give rows as --users (JSON array of {command: register|update|delete, name, ...}) or --file (CSV in any encoding; the header line of an export is skipped). Missing columns are filled in (the core format needs 13 for register). Each row is checked first (existing names, missing users, initial passwords) and the result says which rows were applied; status is failed when any row failed. Check with --validate-only first: delete rows remove users. Refused under external user management (use directory synchronize). Needs Enterprise.pack (Movable Type Advanced); without it the answer is 409.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "body": [
+            {
+              "name": "users",
+              "type": "array",
+              "description": "行の JSON 配列。register: name, displayName, email, language, password（初期パスワード）。update: name, newName, displayName, email, language。delete: name",
+              "descriptionEn": "JSON array of rows. register: name, displayName, email, language, password (initial). update: name, newName, displayName, email, language. delete: name"
+            },
+            {
+              "name": "file",
+              "type": "file",
+              "description": "--users の代わりに CSV（本体の書き出しや users bulk export の CSV。文字コードは推定）",
+              "descriptionEn": "CSV instead of --users (from the core export or users bulk export; the encoding is guessed)"
+            },
+            {
+              "name": "encoding",
+              "type": "string",
+              "description": "--file の文字コード（既定 guess。utf8、sjis など）",
+              "descriptionEn": "encoding of --file (default guess; utf8, sjis and so on)"
+            },
+            {
+              "name": "validateOnly",
+              "type": "boolean",
+              "description": "書き込まずに、行ごとに通るかだけ確かめる",
+              "descriptionEn": "check each row without writing"
+            }
+          ],
+          "bodyKind": "multipart"
         }
       ]
     },

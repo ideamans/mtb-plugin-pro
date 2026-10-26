@@ -12,6 +12,8 @@
 | アセットの中身を、ID と URL を保ったまま差し替える | `sites assets replace` |
 | .js や .html をサイトに置く（アセットにできないもの） | `sites files upload --dir` |
 | Data API で何がされたかを見直す（監査） | `audit-logs list` / `audit-logs get` |
+| 利用者を一括で登録・更新・削除する（行ごとの結果つき。MTA） | `users bulk import` / `users bulk export` |
+| LDAP の設定を診断する・同期して何が変わったかを見る（MTA） | `directory get` / `directory synchronize` |
 
 ## ファイルを書く操作は既定で無効
 
@@ -175,6 +177,62 @@ export MTB_AUDIT_NOTE="記事の移行（stg→本番、依頼: 2026-10-25）"
 - **監査ログを消すコマンドは無い**（作れない）。保持期間（既定 365 日）を過ぎたものだけが消える
 - **残らないもの**: 存在しないエンドポイント、トークン無し、サイトの Data API が無効、で
   MT が先に断ったリクエスト。それは Web サーバのアクセスログにある（User-Agent が `mtb/<版>`）
+
+## 利用者の一括処理と LDAP（Movable Type Advanced）
+
+Movable Type Advanced（MTA）の Enterprise.pack の機能を、扱いにくいところを埋めて使う。
+**Enterprise.pack が無い MT では 409**（`directory get` と `users bulk export` だけはどの MT でも動く）。
+本体にも `users export / import / synchronize` と `groups synchronize` があるが、次の理由でこちらを使う。
+
+| 本体の動き（MTA 9.3.0 で実測） | mtb-pro |
+| --- | --- |
+| `users export` の CSV は Shift_JIS（日本語の環境） | `users bulk export` は UTF-8（JSON の行か `--output csv`） |
+| `users import` の register の行は13列ちょうどが要る（使うのは6列） | `users bulk import` は JSON の行か CSV を受け、列を補う |
+| 取り込みの結果は「登録:n 人…」だけ | 行ごとの結果（`results`）。`--validate-only true` で書き込まずに確かめる |
+| 同期は設定が足りなくても success を返し、グループの作成の失敗もログにだけ残る | `directory synchronize` は前後を比べて、変わったもの（変更前と後の値）と MT のログの警告・エラーを返し、何か失敗すれば `status: failed` |
+| LDAP でないと同期はシステム管理者でも 403（権限の問題に見える） | 409 で「権限の問題ではない」と言う |
+
+```bash
+mtb directory get                                   # 何が使えるか・設定の落とし穴（checks の ok が false のもの）
+mtb directory get --test true --extract test        # LDAP に実際につないで、利用者とグループを数える（何も変えない）
+
+mtb users bulk export --output csv --extract csv --out users.csv   # UTF-8 の CSV（そのまま取り込みに戻せる）
+mtb users bulk import --users @rows.json --validate-only true      # まず確かめる（書き込まない）
+mtb users bulk import --users @rows.json                           # 行ごとの結果（status が failed なら results を読む）
+mtb users bulk import --file users.csv                             # CSV（文字コードは推定。書き出しの見出しの行は飛ばす）
+
+mtb directory synchronize                           # 利用者とグループ（ExternalGroupManagement が有効なら）
+mtb directory synchronize --groups false            # 利用者だけ
+```
+
+行の形（`--users` の JSON）:
+
+```json
+[
+  {"command": "register", "name": "hanako", "displayName": "山田 花子", "email": "hanako@example.com", "language": "ja", "password": "初期パスワード"},
+  {"command": "update", "name": "taro", "newName": "taro2", "displayName": "鈴木 太郎", "email": "taro@example.com", "language": "ja"},
+  {"command": "delete", "name": "old_user"}
+]
+```
+
+- **`delete` の行は利用者を消す。** mtb は確認を挟まない（POST なので）。消す行があるときは、利用者に一覧を見せて了承を取ってから流す
+- 取り込んだ利用者には、管理画面と Data API にサインインする権限が付く。サイトのロールは別に付ける（`mtb sites permissions grant`）
+- 初期パスワードは MT 認証のときだけ要る。監査ログには残らない（伏せる）。応答にも出ない
+- **外部ユーザー管理（LDAP）のときは取り込めない**（409。MT が断る）。利用者は LDAP から同期で入る
+- `directory get` の `checks` で `ok: false` のものが、同期が黙って失敗する原因になる:
+
+| check | 外れていると |
+| --- | --- |
+| `administrators_linked` | 管理者が LDAP のエントリに結びついていない。利用者の同期が「管理者が全員無効になる」で止まる（mtb-pro は 409） |
+| `user_sync_attributes` | `LDAPUserSyncAttributes` が空。同期は成功しても表示名もメールも変わらない |
+| `group_filter` | `LDAPGroupFilter` が空。グループの検索が OU 自身も拾い、作成に失敗する（本体は success を返す） |
+| `group_members` | `LDAPUserGroupMemberAttribute` が空。グループは入るがメンバーが入らない |
+
+これらは `mt-config.cgi` の設定で、API からは変えられない。利用者（サーバの管理者）に伝える。
+**LDAP の利用者は、MT に一度サインインするまで MT の利用者にならない**（同期は MT にいる利用者を更新するだけ）。
+グループのメンバーも、MT にいる利用者だけが入る。OpenLDAP の `groupOfNames`（member に DN）は、MT がメンバーを
+`distinguishedName`（Active Directory の属性）で探すので結べない。`posixGroup`（memberUid）と
+`LDAPUserGroupMemberAttribute uid` の組み合わせにする。
 
 ## 作成者の変更
 

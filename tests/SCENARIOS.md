@@ -65,3 +65,23 @@ llm.md・SKILL.md・本体の 00-guide とスキルを直した。
 ブラウザでのサインイン（パスワードの入力）はしていないので、管理画面のブロックエディタでの
 見え方は確かめていない。サーバ側のパーサ（`MT::BlockEditor::Parser`）で、F7 の正しい形が
 「カスタムブロックの中に段落ブロック」として読まれることまでは確かめた。
+
+## Movable Type Advanced（2026-10-26・MtbPro 0.2.0 / mtb-pro 0.2.0）
+
+MTA 9.3.0 の配布 zip を `../mt-launcher` で手元に立て（MT 認証と、OpenLDAP をつないだ LDAP 認証の2つ）、
+本体の Enterprise.pack のエンドポイントを先に試してから、扱いにくいところを mtb-pro に足した。回帰は `tests/e2e-mta.sh`。
+
+| | ユースケース | 本体の動き | mtb-pro |
+| --- | --- | --- | --- |
+| UC11 | 利用者を CSV で書き出して直し、取り込み直す | 書き出しは Shift_JIS。取り込みの register は13列ちょうど（使うのは6列）。結果は人数の文だけ | `users bulk export`（UTF-8）・`users bulk import`（列を補い、行ごとの結果・`--validate-only`） |
+| UC12 | LDAP で名前やメールが変わった人を MT に反映する | `LDAPUserSyncAttributes` が無いと success で何も変えない。管理者が LDAP に結びついていないと 403 | `directory get` が先に知らせ、`directory synchronize` が変更前と後の値を返す |
+| UC13 | LDAP のグループを MT に入れる | `LDAPGroupFilter` が無いと OU 自身を拾って作成に失敗し、それでも success。メンバーは `LDAPUserGroupMemberAttribute` が無いと入らない（ログに警告だけ） | 同期の `logs` にログの警告・エラーを出し、失敗なら `status: failed` |
+| UC14 | MT 認証のまま同期を呼ぶ | システム管理者でも 403（ロールの問題に見える） | 409 で「権限の問題ではない」 |
+
+見つかったこと（MtbPro 側で直したもの）:
+
+- **設定値を関数の引数に並べるときの空リスト。** `$cfg->LDAPGroupFilter` が未設定だと空リストになり、診断の
+  `_check` の引数がずれて「設定されている」と出た。`scalar` で読む（CLAUDE.md の罠そのもの）
+- 利用者の作成で入れ子の JSON に入ったパスワード（`user={"password":…}`、一括の行）が、監査ログに平文で残っていた
+  （セキュリティの点検の 1 番）。JSON の値の中のキーも伏せるようにした。`authorization` とクエリ文字列も伏せる
+- OpenLDAP の `groupOfNames` ではメンバーを結べない（MT は DN を `distinguishedName` で探す）。`posixGroup` にした

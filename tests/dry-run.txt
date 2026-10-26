@@ -114,3 +114,28 @@ GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/auditLogs?includeAudit
 ## 監査ログ: 1件
 $ mtb audit-logs get 123
 GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/auditLogs/123
+
+## ディレクトリ: 設定の診断（LDAP にもつないでみる）
+$ mtb directory get --test true
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/directory?test=true
+
+## ディレクトリ: 利用者だけ同期する
+$ mtb directory synchronize --groups false
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/directory/synchronize
+  groups=false
+
+## 利用者の一括: CSV で書き出す
+$ mtb users bulk export --output csv
+GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/users/bulk?output=csv
+
+## 利用者の一括: JSON の行を、書き込まずに確かめる
+$ mtb users bulk import --users '[{"command":"delete","name":"old_user"}]' --validate-only true
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/users/bulk
+  users=[{"command":"delete","name":"old_user"}]
+  validateOnly=true
+
+## 利用者の一括: CSV を取り込む
+$ mtb users bulk import --file tests/fixtures/users.csv --encoding utf8
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/users/bulk
+  encoding=utf8
+  file=@users.csv (121 bytes)

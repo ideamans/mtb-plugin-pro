@@ -1,7 +1,7 @@
 # CLAUDE.md — mtb-plugin-pro
 
-mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）の18本の
-エンドポイント（管理画面でしかできなかった操作16本＋監査ログを読む2本）にコマンドを与える。
+mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）の22本の
+エンドポイント（管理画面でしかできなかった操作16本・監査ログを読む2本・Movable Type Advanced の利用者の一括処理と LDAP の4本）にコマンドを与える。
 **商用パッケージ**（mtb 本体は OSS）。ライセンス表記を MIT に戻さないこと。**コードは無く、宣言だけ**（JSON と Markdown）。
 読み込むのは mtb の `internal/extension`、仕組みは mtb の README「拡張」と CLAUDE.md「拡張」。
 
@@ -30,6 +30,9 @@ mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）�
   | `GET /sites/{id}/themeExportSettings` | `list` | `get` | 1件を返す。コレクションではない |
   | `GET /sites/{id}/dataApi` | `list` | `get` | 同上 |
   | `POST /users/{id}/apiPassword/issue` | `issue create` | `api-password issue` | 末尾の動詞 issue が本体の動詞表に無い |
+  | `GET /directory` | `list` | `get` | 1件（設定の診断）を返す |
+  | `POST /directory/synchronize` | `synchronize create` | `synchronize` | 末尾の動詞。本体の `users synchronize` にそろえる |
+  | `GET /users/bulk` / `POST /users/bulk` | `bulk list` / `bulk create` | `bulk export` / `bulk import` | 一覧でも作成でもない（行の書き出しと、登録・更新・削除の取り込み） |
 
 - 新しい中間ノードは `groups` に書く。書かないと読み込まれない
 - **`file` と `path` を本文に持つと `--dir` が付く**（mtb が1ファイルずつ階層を写して送る）。
@@ -52,6 +55,8 @@ mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）�
   新しい読み方を足したら `read_param_names` も直す（自己テストあり）
 - **想定と実物のずれは単体テストでは見つからない。** 本物の MT でユースケースをなぞった記録が
   `tests/SCENARIOS.md`（見つかったことと直したところ）。挙動を直したら e2e に回帰を足す
+- **Movable Type Advanced が要るもの（`directory`・`users bulk`）は CI では確かめられない**（CI の MT は GitHub 版で
+  Enterprise.pack が無い）。`make e2e-mta` を `../mt-launcher` の MTA に向けて流す（MT 認証と LDAP の2つ）
 - e2e は Webサービスパスワードの再発行を、`E2E_OTHER_USER_ID` を渡したときだけ試す
   （自分の分を再発行するとプロファイルのパスワードが無効になる）
 

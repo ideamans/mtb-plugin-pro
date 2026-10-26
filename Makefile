@@ -1,6 +1,6 @@
 MTB ?= mtb
 
-.PHONY: test validate dry-run contract e2e install
+.PHONY: test validate dry-run contract e2e e2e-mta install
 
 # 手元とCIで流すもの。e2e（本物の MT が要る）は含まない。
 test: validate dry-run contract
@@ -21,6 +21,10 @@ contract:
 # 本物の MT に対して一通り流す。MTB_PROFILE にシステム管理者のプロファイルを渡す
 e2e:
 	MTB=$(MTB) tests/e2e.sh
+
+# Movable Type Advanced（Enterprise.pack）が要るもの。MTB_PROFILE に MT 認証の MTA、MTB_LDAP_PROFILE に LDAP の MTA
+e2e-mta:
+	MTB=$(MTB) tests/e2e-mta.sh
 
 install: validate
 	$(MTB) extensions install . --force

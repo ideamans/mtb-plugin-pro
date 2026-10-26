@@ -44,6 +44,8 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | Overwrite an asset, keep ID and URL | `mtb sites assets replace <site> <asset> --file <same extension>` |
 | Put .js/.html on a site | `mtb sites files upload <site> --dir <dir> --path /js` (remove stale files one by one with `sites files delete`) |
 | Review what was done through the Data API | `mtb audit-logs list --since <date> [--user-name …] [--endpoint …] [--failed true] [--note …]` |
+| Users in bulk (Movable Type Advanced) | `mtb users bulk import --users @rows.json --validate-only true`, then without it; `mtb users bulk export --output csv --extract csv --out users.csv` |
+| LDAP (Movable Type Advanced) | `mtb directory get [--test true]` first, then `mtb directory synchronize` and read what changed |
 
 `--dry-run` shows any request without sending it.
 
@@ -90,6 +92,23 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   response's `range` shows the UTC range used. `status: 0` means the call never completed. The log cannot be deleted
   through the API, and it is for system administrators only.
 
+- **Bulk users and LDAP need Movable Type Advanced** (Enterprise.pack); elsewhere they
+  answer 409. `mtb directory get` tells which applies (`enterprise`, `bulkImportExport`,
+  `externalUserManagement`) — call it before anything else in this area.
+- **`users bulk import` with `delete` rows removes users and mtb does not ask** (it is a
+  POST). Show the rows to the user and get a yes; run `--validate-only true` first and
+  read `results`. Never put real passwords in files you keep; initial passwords are
+  not stored in the audit log or returned.
+- `status: failed` from `users bulk import` or `directory synchronize` means some rows
+  or steps failed while others may have succeeded — read `results` / `logs`, do not
+  just retry the whole batch.
+- LDAP settings (`checks` with `ok: false` in `directory get`) live in mt-config.cgi:
+  report them to the user, never try to change them. Synchronization only updates
+  users who already exist in MT; LDAP users appear in MT after their first sign-in.
+- Prefer these over the core `users import/export/synchronize`: the core export is
+  Shift_JIS, the core import needs exactly 13 columns per register row, and the core
+  synchronization answers success even when it changed nothing or failed.
+
 ## 4. When it fails
 
 | Error | Do |
@@ -103,3 +122,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | 409 `already exists` | `--overwrite false` was given, or a block identifier is taken |
 | 409 `belongs to asset ID` | Use `mtb sites assets replace` / `delete` for that asset |
 | 400 `Invalid "identifier"` | Use the suggested identifier (letters, digits, `_`) |
+| 409 `needs Enterprise.pack` | This MT is not Movable Type Advanced; the feature does not exist here |
+| 409 `not a permission problem` (directory synchronize) | LDAP / external user management is off in mt-config.cgi; tell the user |
+| 409 `no active system administrator was found in LDAP` | Administrators are not linked to LDAP entries (`directory get` → `administrators_linked`); tell the user |
+| 409 `Bulk import cannot be used under external user management` | Users come from LDAP; use `directory synchronize` |
