@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Movable Type Advanced（Enterprise.pack）が要るコマンドを、本物の MT で流す（手動。CI の MT には Enterprise.pack が無い）。
-# 手元の MTA は ../mt-launcher で立てられる（配布 zip を Docker で起動。LDAP 版も並べられる）。
+# 手元の MTA は ../mt-launcher で立てる（cd ../mt-launcher && ./launcher up mta && ./launcher up mta-ldap --keep）。
 #
 #   MTB_PROFILE=mt-launcher MTB_LDAP_PROFILE=mt-launcher-ldap make e2e-mta
 #     MTB_PROFILE       MT 認証の MTA（利用者の一括処理を試す）

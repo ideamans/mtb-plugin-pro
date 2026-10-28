@@ -57,7 +57,7 @@ mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）�
 - **想定と実物のずれは単体テストでは見つからない。** 本物の MT でユースケースをなぞった記録が
   `tests/SCENARIOS.md`（見つかったことと直したところ）。挙動を直したら e2e に回帰を足す
 - **Movable Type Advanced が要るもの（`directory`・`users bulk`）は CI では確かめられない**（CI の MT は GitHub 版で
-  Enterprise.pack が無い）。`make e2e-mta` を `../mt-launcher` の MTA に向けて流す（MT 認証と LDAP の2つ）
+  Enterprise.pack が無い）。`make e2e-mta` を `../mt-launcher` の MTA に向けて流す（MT 認証と LDAP の2つ。`./launcher up mta && ./launcher up mta-ldap --keep`）
 - e2e は Webサービスパスワードの再発行を、`E2E_OTHER_USER_ID` を渡したときだけ試す
   （自分の分を再発行するとプロファイルのパスワードが無効になる）
 

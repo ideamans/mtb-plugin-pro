@@ -81,7 +81,7 @@ make install                                                # mtb extensions ins
 | `make dry-run` | 全コマンドが送るメソッド・パス・パラメータ（`--dir` の階層の写し方も） | `tests/dry-run.txt` の期待値と `--dry-run` の出力を突き合わせる |
 | `make contract` | MtbPro との約束（経路・メソッド・エンドポイント ID・OpenAPI 定義・**送るパラメータ名をプラグインが読んでいるか**・版） | 隣の `../mt-plugin-mtb-pro` を読む（`MT_PLUGIN_DIR` で場所を変えられる。無ければ飛ばす） |
 | `make e2e` | 本物の MT に対して全機能を一通り（作ったものは片付ける） | `MTB_PROFILE` にシステム管理者のプロファイル。手動 |
-| `make e2e-mta` | Movable Type Advanced が要るもの（利用者の一括処理・LDAP の同期） | `MTB_PROFILE` に MT 認証の MTA、`MTB_LDAP_PROFILE` に LDAP の MTA。手元の MTA は `../mt-launcher` で立てる。手動 |
+| `make e2e-mta` | Movable Type Advanced が要るもの（利用者の一括処理・LDAP の同期） | `MTB_PROFILE` に MT 認証の MTA、`MTB_LDAP_PROFILE` に LDAP の MTA。手元の MTA は `../mt-launcher` で立てる（`./launcher up mta && ./launcher up mta-ldap --keep`）。手動 |
 
 `make test` は前の3つ。CI も同じです（`.github/workflows/test.yml`）。CI は mtb 本体と
 mt-plugin-mtb-pro を取ってくるので、両方を読めるトークンを secret `MTB_REPO_TOKEN` に置いてください。
