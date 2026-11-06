@@ -123,6 +123,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | 404 `Unknown endpoint` | `mtb extensions check mtb-pro` — the MT plugin is missing |
 | 404 with another message (`File not found`, `Block not found`) | The target does not exist; check IDs, path and site |
 | 403 `File upload is disabled` | Ask the user to add `MtbProAllowFileUpload 1` to mt-config.cgi |
+| 500 `Table '…mt_mtbpro_audit' doesn't exist` on audit logs | MtbPro was copied but MT's upgrade has not run. Ask a system administrator to open the admin screen and run the upgrade it shows. Writes made before that are not in the audit log |
 | 403 `Only a system administrator` | Use a system administrator's profile |
 | 403 `turned off in the MtbPro plugin settings` | Closed for operation. Tell the user which endpoint; they open it in the admin screen. Do not look for a workaround |
 | 403 `Forbidden` (no message) | `mtb sites data-api get <site>`; ask before enabling it |

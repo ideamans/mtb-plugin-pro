@@ -279,6 +279,7 @@ mtb endpoint-policy get                                           # items の al
 | 404 `Unknown endpoint` | MT 側に MtbPro が無い。`mtb extensions check mtb-pro` |
 | 404 そのほか（`File not found` など） | 対象が無い。ID・パス・サイトを確かめる（プラグインはある） |
 | 403 `File upload is disabled` | `MtbProAllowFileUpload 1` が無い。利用者に頼む |
+| 500 `Table '…mt_mtbpro_audit' doesn't exist`（監査ログ） | MtbPro を置いたあと、MT のアップグレードをしていない。管理画面を開くとアップグレードの画面が出るので、システム管理者に実行してもらう（人の作業）。それまでの書き込みは監査ログに残っていない |
 | 403 `Only a system administrator` | システム管理者のプロファイルで |
 | 403 `turned off in the MtbPro plugin settings` | 運用時に閉じられている（上の「運用時に閉じられたエンドポイント」）。利用者に伝える。権限の問題ではない |
 | 403 `Forbidden`（文面なし） | そのサイトの Data API が無効（上の ③） |

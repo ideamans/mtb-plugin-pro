@@ -1,6 +1,6 @@
 MTB ?= mtb
 
-.PHONY: test validate dry-run contract e2e e2e-mta install
+.PHONY: test validate dry-run contract e2e e2e-mta install dist
 
 # 手元とCIで流すもの。e2e（本物の MT が要る）は含まない。
 test: validate dry-run contract
@@ -28,3 +28,13 @@ e2e-mta:
 
 install: validate
 	$(MTB) extensions install . --force
+
+# 購入者に渡す zip（dist/mtb-pro-<版>.zip）。展開したディレクトリを `mtb extensions install` に渡す。
+# 入れるのは拡張に要るものだけ（テストと開発用のファイルは入れない）
+VERSION := $(shell python3 -c 'import json;print(json.load(open("mtb-extension.json"))["version"])')
+dist: validate
+	rm -rf dist/mtb-pro dist/mtb-pro-$(VERSION).zip && mkdir -p dist/mtb-pro
+	cp -R mtb-extension.json spec.json llm.md LICENSE README.md plugins dist/mtb-pro/
+	find dist/mtb-pro -name .DS_Store -delete
+	cd dist && zip -qr mtb-pro-$(VERSION).zip mtb-pro
+	@echo dist/mtb-pro-$(VERSION).zip
