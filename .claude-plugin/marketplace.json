@@ -1,0 +1,12 @@
+{
+  "name": "mtb-pro",
+  "owner": { "name": "Ideamans Inc.", "email": "support@ideamans.com" },
+  "description": "mtb Pro（購入者向け）の Claude Code プラグイン。配布物を展開したディレクトリを claude plugin marketplace add に渡す",
+  "plugins": [
+    {
+      "name": "mtb-pro",
+      "source": "./plugins/mtb-pro",
+      "description": "mtb Pro のスキル（管理画面でしかできなかった操作・監査ログ・運用時のエンドポイントの制限）"
+    }
+  ]
+}

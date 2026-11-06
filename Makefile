@@ -34,7 +34,7 @@ install: validate
 VERSION := $(shell python3 -c 'import json;print(json.load(open("mtb-extension.json"))["version"])')
 dist: validate
 	rm -rf dist/mtb-pro dist/mtb-pro-$(VERSION).zip && mkdir -p dist/mtb-pro
-	cp -R mtb-extension.json spec.json llm.md LICENSE README.md plugins dist/mtb-pro/
+	cp -R mtb-extension.json spec.json llm.md LICENSE README.md plugins .claude-plugin dist/mtb-pro/
 	find dist/mtb-pro -name .DS_Store -delete
 	cd dist && zip -qr mtb-pro-$(VERSION).zip mtb-pro
 	@echo dist/mtb-pro-$(VERSION).zip
