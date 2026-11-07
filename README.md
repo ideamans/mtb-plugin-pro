@@ -1,6 +1,6 @@
 # mtb-plugin-pro
 
-[mtb](https://github.com/ideamans/movable-type-builder-cli)（Movable Type Builder CLI）の拡張です。
+[mtb](https://github.com/ideamans/mtb)（Movable Type Builder CLI）の拡張です。
 MT プラグイン [MtbPro](https://github.com/ideamans/mt-plugin-mtb-pro) が足す
 「管理画面でしかできなかった操作」のエンドポイントに、mtb のコマンドを生やします。
 
