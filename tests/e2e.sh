@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 本物の MT に対して、拡張の全コマンドを一通り流す（手動。CI では流さない）。
 #
-# 前提: MT に MtbPro が入り、mt-config.cgi に MtbProAllowFileUpload 1 がある。
-#       移行（objects sync）は MtbProAllowObjectSync 1 も要る（無ければ断り方だけ確かめる）。
+# 前提: MT に MtbPro が入り、ファイルの書き込みのスイッチが ON（mt-config.cgi の MtbProAllowFileUpload 1 か管理画面）。
+#       移行（objects sync）は移行のスイッチも要る（OFF なら断り方だけ確かめる）。
 #       mtb のプロファイルはシステム管理者でサインイン済み。
 #
 #   MTB_PROFILE=aws-test make e2e
@@ -125,7 +125,7 @@ refuses "ディレクトリは消さない" "points to a directory" sites files 
 m sites files delete "$SITE" --path "/$TAG/app.js" --yes >/dev/null
 check "消すと 404" 404 "$(curl -s -o /dev/null -w '%{http_code}' "$url?$(date +%s)")"
 
-# --- 移行: ID と日時を保ったまま書く（objects sync。MtbProAllowObjectSync 1 が要る） ---
+# --- 移行: ID と日時を保ったまま書く（objects sync。移行のスイッチが要る） ---
 # 写した時点（--since）は 2026-03-31。作る記事は写す前（03-01）に更新されたもの、という筋書き。
 # update は「source では since の後に変わり、この MT では変わっていない」、targetChanged は
 # 「source では変わっておらず、この MT で since の後に変わった」
@@ -151,8 +151,8 @@ if out=$(m objects sync --objects "$(src "$TAG sync" 20260301000000)" --since 20
   check "移行: この MT で後から変えたものは書かない（targetChanged）" "targetChanged skip $TAG here" \
     "$(m objects sync --objects "$(src "$TAG sync3" 20260301000000)" --since 20260331000000 --commit true --extract items.0.state) $(m objects sync --objects "$(src "$TAG sync3" 20260301000000)" --since 20260331000000 --extract items.0.action) $(m sites entries get "$SITE" "$sid" --extract title)"
   m sites entries delete "$SITE" "$sid" --yes >/dev/null && ok "移行: 作った記事を消す"
-elif printf '%s' "$out" | grep -qF MtbProAllowObjectSync; then
-  echo "skip - 移行（mt-config.cgi に MtbProAllowObjectSync 1 が無い。断り方だけ確かめた）"
+elif printf '%s' "$out" | grep -qF 'Object sync is disabled'; then
+  echo "skip - 移行（移行のスイッチが OFF。断り方だけ確かめた）"
   ok "移行: 設定が無ければ断る"
 else
   ng "移行: objects sync（$out）"

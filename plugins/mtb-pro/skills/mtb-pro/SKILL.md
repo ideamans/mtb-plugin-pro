@@ -2,7 +2,7 @@
 name: mtb-pro
 description: Do with the mtb CLI what Movable Type's Data API leaves to the admin screen, and review an audit log of every Data API call — post an entry or page in someone else's name, install a theme from a directory, set the static folders for theme export, create and edit block editor custom blocks, issue a Web Services Password so a new user can sign in, allow the Data API on a site, replace an asset's file while keeping its ID and URL, and upload .js or .html files to a site. Use when an MT task stops at "only possible in the admin screen", when a user created through the API cannot sign in, or when someone asks to change an MT entry's author, upload an MT theme, or overwrite an MT asset, or asks who changed what on an MT site through the Data API.
 license: Proprietary
-compatibility: Requires the `mtb` CLI with the mtb-pro extension (`mtb extensions list`) and the MtbPro plugin on the Movable Type server. Theme and site file uploads also need `MtbProAllowFileUpload 1` in the server's mt-config.cgi. Changes a live CMS and writes files on the server.
+compatibility: Requires the `mtb` CLI with the mtb-pro extension (`mtb extensions list`) and the MtbPro plugin on the Movable Type server. Theme, site and asset file writes and migration writes need their switch on in MtbPro (mt-config.cgi, or the plugin settings when mt-config.cgi does not set it).
 allowed-tools: Bash(mtb:*) Bash(export:*) Read
 ---
 
@@ -55,8 +55,11 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 
 - **File uploads are off by default.** `themes files upload` and `sites files
   upload/delete` return 403 `File upload is disabled` until the server's
-  mt-config.cgi has `MtbProAllowFileUpload 1`. That is the user's decision about
-  their server — report it, never try to change it. Only system administrators can
+  file writing is switched on. Switches have two tiers: the server administrator can
+  fix them in mt-config.cgi or the environment (`MtbProAllowFileUpload`, cannot be
+  changed in the admin screen then); otherwise a system administrator turns them on in
+  System > Plugins > MtbPro > Settings. The error says which. Either way it is the
+  user's decision — report it, never try to change it. Only system administrators can
   use them.
 - **Endpoints can be closed for operation.** A system administrator chooses in the
   admin screen (System > Plugins > MtbPro > Settings) which MtbPro endpoints stay open;
@@ -100,8 +103,8 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   response's `range` shows the UTC range used. `status: 0` means the call never completed. The log cannot be deleted
   through the API, and it is for system administrators only.
 
-- **`objects sync` is a migration tool, off by default** (`MtbProAllowObjectSync 1`;
-  `restore-file` also needs `MtbProAllowFileUpload 1`). It saves objects directly:
+- **`objects sync` is a migration tool, off by default** (its switch: `MtbProAllowObjectSync` or the plugin settings;
+  `restore-file` also needs the file-writing switch). It saves objects directly:
   **nothing is republished and no revision is kept** — tell the user to republish
   afterwards. Without `--commit true` it only previews; always show the preview counts
   (state/action) to the user before committing, and on a production server get an
@@ -133,10 +136,10 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | --- | --- |
 | 404 `Unknown endpoint` | `mtb extensions check mtb-pro` — the MT plugin is missing |
 | 404 with another message (`File not found`, `Block not found`) | The target does not exist; check IDs, path and site |
-| 403 `File upload is disabled` | Ask the user to add `MtbProAllowFileUpload 1` to mt-config.cgi |
+| 403 `File upload is disabled` | Report it: "admin screen" in the message → a system administrator switches it on in the plugin settings; "mt-config.cgi … turns it off" → the server administrator's decision |
 | 500 `Table '…mt_mtbpro_audit' doesn't exist` on audit logs | MtbPro was copied but MT's upgrade has not run. Ask a system administrator to open the admin screen and run the upgrade it shows. Writes made before that are not in the audit log |
 | 403 `Only a system administrator` | Use a system administrator's profile |
-| 403 `Object sync is disabled` | Ask the user to add `MtbProAllowObjectSync 1` for the migration (and remove it after) |
+| 403 `Object sync is disabled` | Ask the user to switch migration writing on for the migration (plugin settings, or mt-config.cgi), and off after |
 | `objects sync` item `error` `does not exist on the target` | Send what it points at first, or it collided; do not work around |
 | 403 `turned off in the MtbPro plugin settings` | Closed for operation. Tell the user which endpoint; they open it in the admin screen. Do not look for a workaround |
 | 403 `Forbidden` (no message) | `mtb sites data-api get <site>`; ask before enabling it |

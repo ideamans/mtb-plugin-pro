@@ -41,7 +41,7 @@ mtb extensions check mtb-pro        # MT 側にプラグインが入っている
 監査ログの `note` に残ります（`mtb audit-logs list --note …` で引けます）。
 
 テーマとサイトのファイルを送るコマンドは、MT 側の `mt-config.cgi` に
-`MtbProAllowFileUpload 1` が要ります（既定では無効）。
+ファイルの書き込みのスイッチが要ります（既定では無効。サーバの管理者が mt-config.cgi の `MtbProAllowFileUpload` で固定するか、無ければシステム管理者が管理画面で ON にする）。
 
 運用に入ったら、MT の管理画面（システム > プラグイン > MtbPro > 設定）で危ないエンドポイントを
 閉じられます。閉じたものは 403 で断られ、Data API から開ける口はありません。

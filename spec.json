@@ -239,7 +239,7 @@
             "Themes"
           ],
           "summary": "Upload a file into a theme directory",
-          "description": "Put one file under ThemesDirectory/<theme_id>/<path>. Uploading theme.yaml makes the theme available. Executable file types are always refused. Needs \"MtbProAllowFileUpload 1\" in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "description": "Put one file under ThemesDirectory/<theme_id>/<path>. Uploading theme.yaml makes the theme available. Executable file types are always refused. File writing must be switched on: \"MtbProAllowFileUpload 1\" in mt-config.cgi (or the environment) fixes it; otherwise a system administrator switches it on in the plugin settings. Off by default.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
           "pathParams": [
             {
               "name": "theme_id",
@@ -709,7 +709,7 @@
             "Sites"
           ],
           "summary": "Upload a file under the site path without making it an asset",
-          "description": "For files assets cannot hold (.js, .html and so on). Extensions are limited to MtbProFileExtensions; executable types are always refused. A file that belongs to an asset is refused (409); use sites assets replace. Needs \"MtbProAllowFileUpload 1\" in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "description": "For files assets cannot hold (.js, .html and so on). Extensions are limited to MtbProFileExtensions; executable types are always refused. A file that belongs to an asset is refused (409); use sites assets replace. File writing must be switched on: \"MtbProAllowFileUpload 1\" in mt-config.cgi (or the environment) fixes it; otherwise a system administrator switches it on in the plugin settings. Off by default.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
           "pathParams": [
             {
               "name": "site_id",
@@ -1072,7 +1072,7 @@
             "MtbPro"
           ],
           "summary": "Retrieve which MtbPro endpoints are open",
-          "description": "Whether the MtbPro endpoints are restricted (restricted), and for each endpoint its group (read, content, files, access, always) and whether it is allowed. A closed endpoint answers 403 with \"turned off in the MtbPro plugin settings\". Which ones are open is chosen in the admin screen (System > Plugins > MtbPro > Settings); there is no endpoint to change it. This endpoint and the audit log are always open.\n\n#### Permissions\n\n- any signed-in user\n\nProvided by the MtbPro plugin."
+          "description": "Whether the MtbPro endpoints are restricted (restricted), and for each endpoint its group (read, content, files, access, migration, always) and whether it is allowed. A closed endpoint answers 403 with \"turned off in the MtbPro plugin settings\". Which ones are open is chosen in the admin screen (System > Plugins > MtbPro > Settings); there is no endpoint to change it. This endpoint and the audit log are always open.\n\n#### Permissions\n\n- any signed-in user\n\nProvided by the MtbPro plugin."
         }
       ]
     },
@@ -1090,7 +1090,7 @@
             "MtbPro"
           ],
           "summary": "Write objects with their IDs and dates kept, comparing first",
-          "description": "For migrations: brings entries, pages, categories, folders, assets, templates, archive mappings and custom field definitions to the values given, keeping the ID, the created and modified dates and the author. Each object is compared first: the same (blank and control characters aside) is left alone (same), a missing one is created with its ID (create), a different one is updated column by column (update). Something changed on this MT after --since is kept (targetChanged, bothChanged; unknown for kinds without dates) unless --prefer source or --force names it. A different object created on this MT after --since with the same ID is never written (idCollision). Nothing is deleted. **Without --commit true nothing is written (a preview); run the preview first.** Objects are saved directly: nothing is republished, no revision is kept and the save callbacks of the admin screen do not run, so republish afterwards. An asset sent with file.sha256 answers fileNeeded; put the file with sites assets restore-file. Needs MtbProAllowObjectSync 1 in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "description": "For migrations: brings entries, pages, categories, folders, assets, templates, archive mappings and custom field definitions to the values given, keeping the ID, the created and modified dates and the author. Each object is compared first: the same (blank and control characters aside) is left alone (same), a missing one is created with its ID (create), a different one is updated column by column (update). Something changed on this MT after --since is kept (targetChanged, bothChanged; unknown for kinds without dates) unless --prefer source or --force names it. A different object created on this MT after --since with the same ID is never written (idCollision). Nothing is deleted. **Without --commit true nothing is written (a preview); run the preview first.** Objects are saved directly: nothing is republished, no revision is kept and the save callbacks of the admin screen do not run, so republish afterwards. An asset sent with file.sha256 answers fileNeeded; put the file with sites assets restore-file. Migration writing must be switched on: \"MtbProAllowObjectSync 1\" in mt-config.cgi (or the environment) fixes it; otherwise a system administrator switches it on in the plugin settings. Off by default.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
           "body": [
             {
               "name": "objects",
@@ -1144,7 +1144,7 @@
             "Assets"
           ],
           "summary": "Put the file of an asset in place without changing the asset",
-          "description": "For migrations: writes the file to the path the asset already has (creating directories), even when no file is there yet, which replace refuses. The asset itself (ID, URL, dates) is not saved. The same file is not written again (written false). Needs MtbProAllowObjectSync 1 and MtbProAllowFileUpload 1 in mt-config.cgi.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
+          "description": "For migrations: writes the file to the path the asset already has (creating directories), even when no file is there yet, which replace refuses. The asset itself (ID, URL, dates) is not saved. The same file is not written again (written false). Migration writing must be switched on: \"MtbProAllowObjectSync 1\" in mt-config.cgi (or the environment) fixes it; otherwise a system administrator switches it on in the plugin settings. Off by default. File writing must be switched on too.\n\n#### Permissions\n\n- system administrator\n\nProvided by the MtbPro plugin.",
           "pathParams": [
             {
               "name": "site_id",

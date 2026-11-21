@@ -20,9 +20,13 @@
 ## ファイルを書く操作は既定で無効
 
 `themes files upload` と `sites files upload / delete` は**サーバにファイルを書く**。
-MT 側の `mt-config.cgi` に `MtbProAllowFileUpload 1` が無いと **403**
-（`File upload is disabled`）。**勝手に有効にしようとしないこと**。サーバの設定なので
-利用者に頼む。どちらもシステム管理者だけが使える。
+MT 側の「ファイルの書き込み」のスイッチが OFF だと **403**（`File upload is disabled`）。既定は OFF。
+**勝手に有効にしようとしないこと**（Data API からは変えられない）。利用者に頼む。どちらもシステム管理者だけが使える。
+
+スイッチは2段。**サーバの管理者が `mt-config.cgi`（か環境変数）に `MtbProAllowFileUpload` を書いていればその値で固定**
+（管理画面では変えられない）。書いていなければ、システム管理者が管理画面（システム > プラグイン > MtbPro > 設定 の
+「スイッチ」）で ON にする。どちらで決まっているかは `mtb endpoint-policy get` の `switches`（`forcedBy: config` なら
+mt-config.cgi）。エラーの文面も、管理画面で変えられるか、サーバの管理者に頼むかを言い分ける
 
 - 実行できる種類（.php .cgi .pl .sh など）と、`.` で始まるファイル（.htaccess）は
   設定に関係なく常に拒否される
@@ -241,8 +245,9 @@ mtb directory synchronize --groups false            # 利用者だけ
 ID ごと写した本番に、写した後に旧環境で編集された分を足す、という移行のための口。管理画面の取り込み（復元）は
 ID をすべて振り直し、Data API は ID も作成日・更新日も指定できないので、ほかの手段では書けない。
 
-- **既定で無効。** `mt-config.cgi` に `MtbProAllowObjectSync 1` が無いと 403。アセットのファイルを置く
-  `sites assets restore-file` は `MtbProAllowFileUpload 1` も要る。どちらもシステム管理者だけ。**勝手に有効にしない**
+- **既定で無効。** 「移行の書き込み」のスイッチが OFF だと 403（`Object sync is disabled`）。アセットのファイルを置く
+  `sites assets restore-file` は「ファイルの書き込み」のスイッチも要る。どちらもシステム管理者だけ。**勝手に有効にしない**。
+  スイッチの決まり方はファイルの書き込みと同じ2段（`MtbProAllowObjectSync` を mt-config.cgi に書けば固定、無ければ管理画面）
 - **本体の保存の経路を通らない。** 再構築・公開キュー・リビジョン・保存時のコールバックが走らない（移行の途中で
   公開や外部への同期を走らせないため）。**書き終えたら再構築は別にする**。公開中の記事の HTML は古いまま残る
 - **`--commit true` を付けないと書かない（下見）。** 必ず下見の結果を読んでから書く。何度流しても同じ結果になる
@@ -285,7 +290,7 @@ mtb sites assets restore-file 1 9001 --file ./9001-photo.jpg --sha256 <sha256>  
   `fileNeeded` を返す。ファイルは `sites assets restore-file` で置く（記録は保存しない。`replace` と違い、
   ファイルがまだ無くても置ける。同じファイルは書き直さない）
 - 作成者は ID のまま（`author_id`）。ユーザーは作らない（無い ID はエラー）
-- 移行が終わったら、`MtbProAllowObjectSync` を外してもらい、プラグインの設定でこの段（`migration`）を閉じてもらう
+- 移行が終わったら、移行のスイッチを OFF にしてもらい、プラグインの設定でこの段（`migration`）を閉じてもらう
 
 ## 作成者の変更
 
@@ -316,9 +321,9 @@ mtb endpoint-policy get                                           # items の al
 | --- | --- |
 | `read` 読み取り | テーマ書き出し設定・カスタムブロックを読む、サイトの Data API の許可を読む、`directory get` |
 | `content` コンテンツの編集 | 作成者の変更、アセットの差し替え、カスタムブロックの作成・変更・削除、テーマ書き出し設定の変更 |
-| `files` サーバのファイル | テーマ・サイトのファイルの書き込みと削除（`MtbProAllowFileUpload 1` も要る） |
+| `files` サーバのファイル | テーマ・サイトのファイルの書き込みと削除（ファイルの書き込みのスイッチも要る） |
 | `access` 権限と利用者 | Webサービスパスワードの発行、サイトの Data API の許可、利用者の一括の書き出し・取り込み、LDAP の同期 |
-| `migration` 移行 | `objects sync`・`sites assets restore-file`（`MtbProAllowObjectSync 1` も要る。移行が終わったら閉じる） |
+| `migration` 移行 | `objects sync`・`sites assets restore-file`（移行のスイッチも要る。移行が終わったら閉じる） |
 | `always` 閉じられない | 監査ログ（`audit-logs`）と `endpoint-policy get` |
 
 一度絞ると、MtbPro の版を上げて増えたエンドポイントは**閉じたまま**になる（管理画面で開ける）。
@@ -331,10 +336,10 @@ mtb endpoint-policy get                                           # items の al
 | --- | --- |
 | 404 `Unknown endpoint` | MT 側に MtbPro が無い。`mtb extensions check mtb-pro` |
 | 404 そのほか（`File not found` など） | 対象が無い。ID・パス・サイトを確かめる（プラグインはある） |
-| 403 `File upload is disabled` | `MtbProAllowFileUpload 1` が無い。利用者に頼む |
+| 403 `File upload is disabled` | スイッチが OFF。文面が `admin screen` なら管理画面で ON にしてもらう、`mt-config.cgi … turns it off` ならサーバの管理者の判断（管理画面では変えられない）。どちらも利用者に伝える |
 | 500 `Table '…mt_mtbpro_audit' doesn't exist`（監査ログ） | MtbPro を置いたあと、MT のアップグレードをしていない。管理画面を開くとアップグレードの画面が出るので、システム管理者に実行してもらう（人の作業）。それまでの書き込みは監査ログに残っていない |
 | 403 `Only a system administrator` | システム管理者のプロファイルで |
-| 403 `Object sync is disabled` | `MtbProAllowObjectSync 1` が無い。移行のあいだだけ足してもらう（利用者に頼む） |
+| 403 `Object sync is disabled` | 移行のスイッチが OFF。移行のあいだだけ ON にしてもらう（管理画面か mt-config.cgi。文面で分かる） |
 | `objects sync` の `idCollision` | この MT で後から作られた別物と ID が重なっている。書けない。どちらを残すか利用者が決める |
 | `objects sync` の `error` `does not exist on the target` | 指す先（サイト・カテゴリ・アセット・ユーザー）が無い。先にそれを送ったか、衝突していないかを見る |
 | 403 `turned off in the MtbPro plugin settings` | 運用時に閉じられている（上の「運用時に閉じられたエンドポイント」）。利用者に伝える。権限の問題ではない |
