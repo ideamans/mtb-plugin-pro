@@ -145,6 +145,8 @@ if out=$(m objects sync --objects "$(src "$TAG sync" 20260301000000)" --since 20
   check "移行: 違う列だけ書く（update）" "update" "$(m objects sync --objects "$(src "$TAG sync2" 20260410000000)" --since 20260331000000 --commit true --extract items.0.state)"
   check "移行: 更新日時は送った値のまま" "$TAG sync2|2026-04-10" \
     "$(m sites entries get "$SITE" "$sid" --extract title)|$(m sites entries get "$SITE" "$sid" --extract modifiedDate | cut -c1-10)"
+  check "移行: 書いた後に source がまた変わっても update（自分の書き込みを取り違えない。0.4.1）" "update|$TAG sync2b" \
+    "$(m objects sync --objects "$(src "$TAG sync2b" 20260415000000)" --since 20260331000000 --commit true --extract items.0.state)|$(m sites entries get "$SITE" "$sid" --extract title)"
   m sites entries update "$SITE" "$sid" --set entry.title="$TAG here" >/dev/null
   check "移行: この MT で後から変えたものは書かない（targetChanged）" "targetChanged skip $TAG here" \
     "$(m objects sync --objects "$(src "$TAG sync3" 20260301000000)" --since 20260331000000 --commit true --extract items.0.state) $(m objects sync --objects "$(src "$TAG sync3" 20260301000000)" --since 20260331000000 --extract items.0.action) $(m sites entries get "$SITE" "$sid" --extract title)"
