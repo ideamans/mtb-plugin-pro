@@ -1,7 +1,7 @@
 # CLAUDE.md — mtb-plugin-pro
 
-mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）の23本の
-エンドポイント（管理画面でしかできなかった操作16本・監査ログを読む2本・Movable Type Advanced の利用者の一括処理と LDAP の4本・開いているエンドポイントを読む1本）にコマンドを与える。
+mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）の25本の
+エンドポイント（管理画面でしかできなかった操作16本・監査ログを読む2本・Movable Type Advanced の利用者の一括処理と LDAP の4本・開いているエンドポイントを読む1本・移行のための ID を保った書き込み2本）にコマンドを与える。
 **商用パッケージ**（mtb 本体は OSS）。ライセンス表記を MIT に戻さないこと。**コードは無く、宣言だけ**（JSON と Markdown）。
 読み込むのは mtb の `internal/extension`、仕組みは mtb の README「拡張」と CLAUDE.md「拡張」。
 
@@ -33,6 +33,8 @@ mtb の拡張 `mtb-pro`。MT プラグイン MtbPro（`../mt-plugin-mtb-pro`）�
   | `GET /directory` | `list` | `get` | 1件（設定の診断）を返す |
   | `POST /directory/synchronize` | `synchronize create` | `synchronize` | 末尾の動詞。本体の `users synchronize` にそろえる |
   | `GET /endpointPolicy` | `list` | `get` | 1件（設定）を返す |
+| `POST /objects/sync` | `sync create` | `objects sync` | 末尾の動詞。作成ではなく比べて合わせる |
+| `POST /sites/{id}/assets/{id}/restoreFile` | `restore-file create` | `sites assets restore-file` | 末尾の動詞（`replace` にそろえる） |
   | `GET /users/bulk` / `POST /users/bulk` | `bulk list` / `bulk create` | `bulk export` / `bulk import` | 一覧でも作成でもない（行の書き出しと、登録・更新・削除の取り込み） |
 
 - 新しい中間ノードは `groups` に書く。書かないと読み込まれない

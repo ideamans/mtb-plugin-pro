@@ -15,6 +15,7 @@
 | 利用者を一括で登録・更新・削除する（行ごとの結果つき。MTA） | `users bulk import` / `users bulk export` |
 | LDAP の設定を診断する・同期して何が変わったかを見る（MTA） | `directory get` / `directory synchronize` |
 | どのエンドポイントが開いているかを見る（運用時は閉じられている） | `endpoint-policy get` |
+| 別の MT（旧版のバックアップ）の差分を、ID・日時・作成者を保ったまま書き込む（移行） | `objects sync` ＋ `sites assets restore-file` |
 
 ## ファイルを書く操作は既定で無効
 
@@ -235,6 +236,54 @@ mtb directory synchronize --groups false            # 利用者だけ
 `distinguishedName`（Active Directory の属性）で探すので結べない。`posixGroup`（memberUid）と
 `LDAPUserGroupMemberAttribute uid` の組み合わせにする。
 
+## 移行: ID と日時を保ったまま書き込む（objects sync）
+
+ID ごと写した本番に、写した後に旧環境で編集された分を足す、という移行のための口。管理画面の取り込み（復元）は
+ID をすべて振り直し、Data API は ID も作成日・更新日も指定できないので、ほかの手段では書けない。
+
+- **既定で無効。** `mt-config.cgi` に `MtbProAllowObjectSync 1` が無いと 403。アセットのファイルを置く
+  `sites assets restore-file` は `MtbProAllowFileUpload 1` も要る。どちらもシステム管理者だけ。**勝手に有効にしない**
+- **本体の保存の経路を通らない。** 再構築・公開キュー・リビジョン・保存時のコールバックが走らない（移行の途中で
+  公開や外部への同期を走らせないため）。**書き終えたら再構築は別にする**。公開中の記事の HTML は古いまま残る
+- **`--commit true` を付けないと書かない（下見）。** 必ず下見の結果を読んでから書く。何度流しても同じ結果になる
+  （同じものは書かない・違う項目だけ書く）。**消すことはしない**
+
+```bash
+mtb objects sync --objects @objects.json --since 20260331143934                 # 下見
+mtb objects sync --objects @objects.json --since 20260331143934 --commit true   # 書く
+mtb sites assets restore-file 1 9001 --file ./9001-photo.jpg --sha256 <sha256>  # fileNeeded のアセットに
+```
+
+1件は `{type, id, values, tags, categories, assets, file}`。`type` と `values` は **MT のバックアップ（XML）の
+要素名と列名そのまま**（`entry` `page` `category` `folder` `image` `file` `template` `templatemap` `field`、
+カスタムフィールドは `field.<basename>`）。バックアップの属性と子要素を `values` に入れればよい。
+`categories` は `[{id, primary}]`（記事の所属）、`assets` は `[{id, embedded}]`、`tags` は名前の配列。
+**持たせなかった関係は触らない**（`tags` を省くとタグは変えない。`[]` なら外す）。
+
+| state | 意味 | 既定の action |
+| --- | --- | --- |
+| `same` | 同じ（改行・制御文字・連続する空白の違いは同じとみなす。XML が制御文字を落とすため） | none |
+| `create` | 無い。その ID で作る | create |
+| `update` | 違い、この MT では `--since` の後に変わっていない | update（違う列だけ。更新日時も送った値） |
+| `targetChanged` | この MT で `--since` の後に変わった | skip（`--prefer source` か `--force type:id` で書く） |
+| `bothChanged` | 両方で `--since` の後に変わった | skip（同上） |
+| `unknown` | 日時を持たない種類（アーカイブマッピング・フィールド定義）で違う | skip（同上） |
+| `idCollision` | この MT で `--since` の後に作られた**別物**が同じ ID を使っている | skip（**何をしても書かない**。片付けは人が決める） |
+| `error` | 書けない（親のサイト・カテゴリ・アセット・ユーザーが無いなど）。`error` に理由 | none |
+
+- 判定は「この MT の更新日時が `--since` より後で、送った更新日時と違うか」。この口で書いたものは更新日時が送った値と
+  同じになるので、2回目からは自分の書き込みを「この MT での変更」と取り違えない
+- `--force` の `type` は送った `type`（ウェブページなら `page:123`、画像なら `image:45`）
+- **参照の検査は書くとき（`--commit true`）だけ。** 下見では、同じ回で先に作るカテゴリ・アセットがまだ無いため。
+  順番は **フィールド定義 → カテゴリ（親が先）→ アセット → 記事 → テンプレート → アーカイブマッピング**。
+  親カテゴリが無いと MT は黙って親を 0 にする
+- **ID が衝突したカテゴリ・アセットを指す記事は送らない。** 送ると、この MT の別物に付く（本文の `mt:asset-id` も）
+- アセットに `file: {sha256}` を付けると、この MT のファイルと比べて `file`（same / missing / differs）と
+  `fileNeeded` を返す。ファイルは `sites assets restore-file` で置く（記録は保存しない。`replace` と違い、
+  ファイルがまだ無くても置ける。同じファイルは書き直さない）
+- 作成者は ID のまま（`author_id`）。ユーザーは作らない（無い ID はエラー）
+- 移行が終わったら、`MtbProAllowObjectSync` を外してもらい、プラグインの設定でこの段（`migration`）を閉じてもらう
+
 ## 作成者の変更
 
 - `--author-name`（サインイン名）か `--author-id` の**どちらか一方**。環境をまたぐなら名前
@@ -258,7 +307,7 @@ mtb endpoint-policy get --extract restricted                      # true なら�
 mtb endpoint-policy get                                           # items の allowed が false のものが閉じている
 ```
 
-段（`group`）は危なさの順に4つ。運用時のおすすめは「読み取り」と「コンテンツ」だけを開けること。
+段（`group`）は危なさの順に5つ。運用時のおすすめは「読み取り」と「コンテンツ」だけを開けること。
 
 | group | エンドポイント |
 | --- | --- |
@@ -266,6 +315,7 @@ mtb endpoint-policy get                                           # items の al
 | `content` コンテンツの編集 | 作成者の変更、アセットの差し替え、カスタムブロックの作成・変更・削除、テーマ書き出し設定の変更 |
 | `files` サーバのファイル | テーマ・サイトのファイルの書き込みと削除（`MtbProAllowFileUpload 1` も要る） |
 | `access` 権限と利用者 | Webサービスパスワードの発行、サイトの Data API の許可、利用者の一括の書き出し・取り込み、LDAP の同期 |
+| `migration` 移行 | `objects sync`・`sites assets restore-file`（`MtbProAllowObjectSync 1` も要る。移行が終わったら閉じる） |
 | `always` 閉じられない | 監査ログ（`audit-logs`）と `endpoint-policy get` |
 
 一度絞ると、MtbPro の版を上げて増えたエンドポイントは**閉じたまま**になる（管理画面で開ける）。
@@ -281,6 +331,9 @@ mtb endpoint-policy get                                           # items の al
 | 403 `File upload is disabled` | `MtbProAllowFileUpload 1` が無い。利用者に頼む |
 | 500 `Table '…mt_mtbpro_audit' doesn't exist`（監査ログ） | MtbPro を置いたあと、MT のアップグレードをしていない。管理画面を開くとアップグレードの画面が出るので、システム管理者に実行してもらう（人の作業）。それまでの書き込みは監査ログに残っていない |
 | 403 `Only a system administrator` | システム管理者のプロファイルで |
+| 403 `Object sync is disabled` | `MtbProAllowObjectSync 1` が無い。移行のあいだだけ足してもらう（利用者に頼む） |
+| `objects sync` の `idCollision` | この MT で後から作られた別物と ID が重なっている。書けない。どちらを残すか利用者が決める |
+| `objects sync` の `error` `does not exist on the target` | 指す先（サイト・カテゴリ・アセット・ユーザー）が無い。先にそれを送ったか、衝突していないかを見る |
 | 403 `turned off in the MtbPro plugin settings` | 運用時に閉じられている（上の「運用時に閉じられたエンドポイント」）。利用者に伝える。権限の問題ではない |
 | 403 `Forbidden`（文面なし） | そのサイトの Data API が無効（上の ③） |
 | 400 `This type of file is not allowed` | 拡張子。サイトのファイルは許可リスト、実行形式は常に不可 |

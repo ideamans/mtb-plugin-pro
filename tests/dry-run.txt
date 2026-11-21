@@ -143,3 +143,26 @@ POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/users/bulk
 ## 開いているエンドポイント
 $ mtb endpoint-policy get
 GET https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/endpointPolicy
+
+## 移行: オブジェクトを下見（commit なし）
+$ mtb objects sync --objects @tests/fixtures/sync/objects.json --since 20260331143934
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/objects/sync
+  objects=[{"type":"entry","id":42,"values":{"blog_id":1,"title":"A"}}]
+
+  since=20260331143934
+
+## 移行: 書き込む・本番の変更より source を優先・名指しで上書き
+$ mtb objects sync --objects @tests/fixtures/sync/objects.json --since 20260331143934 --prefer source --force entry:42 --commit true
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/objects/sync
+  commit=true
+  force=entry:42
+  objects=[{"type":"entry","id":42,"values":{"blog_id":1,"title":"A"}}]
+
+  prefer=source
+  since=20260331143934
+
+## 移行: アセットのファイルを置く
+$ mtb sites assets restore-file 1 90002 --file tests/fixtures/theme/templates/main_index.mtml --sha256 abc
+POST https://mt.example.test/cgi-bin/mt/mt-data-api.cgi/v7/sites/1/assets/90002/restoreFile
+  sha256=abc
+  file=@main_index.mtml (17 bytes)

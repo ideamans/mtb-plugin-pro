@@ -46,6 +46,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | Review what was done through the Data API | `mtb audit-logs list --since <date> [--user-name …] [--endpoint …] [--failed true] [--note …]` |
 | Users in bulk (Movable Type Advanced) | `mtb users bulk import --users @rows.json --validate-only true`, then without it; `mtb users bulk export --output csv --extract csv --out users.csv` |
 | Which MtbPro endpoints are open | `mtb endpoint-policy get` (any signed-in user; closed ones have `allowed: false`) |
+| Migrate edits from another MT keeping IDs and dates | `mtb objects sync --objects @objs.json --since <copied at>` (preview), then `--commit true`; files with `mtb sites assets restore-file <site> <asset> --file … --sha256 …` |
 | LDAP (Movable Type Advanced) | `mtb directory get [--test true]` first, then `mtb directory synchronize` and read what changed |
 
 `--dry-run` shows any request without sending it.
@@ -99,6 +100,16 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   response's `range` shows the UTC range used. `status: 0` means the call never completed. The log cannot be deleted
   through the API, and it is for system administrators only.
 
+- **`objects sync` is a migration tool, off by default** (`MtbProAllowObjectSync 1`;
+  `restore-file` also needs `MtbProAllowFileUpload 1`). It saves objects directly:
+  **nothing is republished and no revision is kept** — tell the user to republish
+  afterwards. Without `--commit true` it only previews; always show the preview counts
+  (state/action) to the user before committing, and on a production server get an
+  explicit yes for that run. It never deletes. `targetChanged` / `bothChanged` /
+  `unknown` are kept unless the user chooses `--prefer source` or `--force type:id`;
+  `idCollision` is never written — report it. Send categories (parents first) and
+  assets before the entries that point at them, and do not send entries that point at
+  collided ones (they would attach to a different object).
 - **Bulk users and LDAP need Movable Type Advanced** (Enterprise.pack); elsewhere they
   answer 409. `mtb directory get` tells which applies (`enterprise`, `bulkImportExport`,
   `externalUserManagement`) — call it before anything else in this area.
@@ -125,6 +136,8 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | 403 `File upload is disabled` | Ask the user to add `MtbProAllowFileUpload 1` to mt-config.cgi |
 | 500 `Table '…mt_mtbpro_audit' doesn't exist` on audit logs | MtbPro was copied but MT's upgrade has not run. Ask a system administrator to open the admin screen and run the upgrade it shows. Writes made before that are not in the audit log |
 | 403 `Only a system administrator` | Use a system administrator's profile |
+| 403 `Object sync is disabled` | Ask the user to add `MtbProAllowObjectSync 1` for the migration (and remove it after) |
+| `objects sync` item `error` `does not exist on the target` | Send what it points at first, or it collided; do not work around |
 | 403 `turned off in the MtbPro plugin settings` | Closed for operation. Tell the user which endpoint; they open it in the admin screen. Do not look for a workaround |
 | 403 `Forbidden` (no message) | `mtb sites data-api get <site>`; ask before enabling it |
 | 400 `cannot be the author` | Grant the new author a role on the site first (confirm with the user) |
