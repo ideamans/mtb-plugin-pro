@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 本物の MT に対して、拡張の全コマンドを一通り流す（手動。CI では流さない）。
 #
-# 前提: MT に MtbPro が入り、ファイルの書き込みのスイッチが ON（mt-config.cgi の MtbProAllowFileUpload 1 か管理画面）。
-#       移行（objects sync）は移行のスイッチも要る（OFF なら断り方だけ確かめる）。
+# 前提: MT に MtbPro が入り、全部が開いていること。いちばん簡単なのは MT_CONFIG_MTBPROALLOWALL=1 で起動すること
+#       （mt-launcher のインスタンスは既定でそうなる）。MtbPro は既定で閉じている（0.6〜）。
+#       そうでなければ、管理画面で「すべて許可」・ファイルの書き込みのスイッチ ON（移行は移行のスイッチも。OFF なら断り方だけ確かめる）。
 #       mtb のプロファイルはシステム管理者でサインイン済み。
 #
 #   MTB_PROFILE=aws-test make e2e

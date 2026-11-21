@@ -299,23 +299,32 @@ mtb sites assets restore-file 1 9001 --file ./9001-photo.jpg --sha256 <sha256>  
   そのサイトの権限が要る（無ければ 400 `cannot be the author`）
 - 同じ作成者なら何もしない。システムログに変更が残る
 
-## 運用時に閉じられたエンドポイント
+## 閉じられたエンドポイント（既定は閉じている）
 
-MtbPro のエンドポイントは、MT の管理画面（システム > プラグイン > MtbPro > 設定）で開け閉めできる。
-構築のあいだは全部を開け、運用に入ったら危ないものを閉じる、という使い方。
+**MtbPro 0.6 からは、入れただけでは何も使えない**（安全側。監査ログと `endpoint-policy get` だけは常に開いている）。
+開けるのは3通り:
+
+- **`MtbProAllowAll 1`**（mt-config.cgi か環境変数 `MT_CONFIG_MTBPROALLOWALL=1`）: すべてを開く。**AI でのテスト用**。
+  mt-launcher のインスタンスは既定でこれを付けて起動する（`MTBPRO_ALLOW_ALL=0 ./launcher up <名前>` で外せる）
+- 個別のスイッチ（mt-config.cgi）
+- MT の管理画面（システム > プラグイン > MtbPro > 設定）で、使う機能だけ開ける
+
+`mtb endpoint-policy get` の `allowAll` が true なら全部開いている。
 
 - 閉じたものを呼ぶと **403 `turned off in the MtbPro plugin settings`**。権限の問題ではないので、
   プロファイルやロールを変えても通らない。開けるかどうかは利用者（MT の管理者）が決めること
 - **Data API から開ける口は無い**（わざと）。エージェントが自分で開けようとしない
 - 作業の前に `mtb endpoint-policy get` で、使うものが開いているかを見ておくとよい。
   サインインしていれば誰でも読める
+- **使えるユーザーを絞れる**（構築者だけ）。名簿に無いと、システム管理者でも 403 `MtbPro is limited to the users listed`。
+  `endpoint-policy get` の `usersRestricted` と `youAreAllowed` で分かる（名簿は出ない）
 
 ```bash
 mtb endpoint-policy get --extract restricted                      # true なら運用時（選んだものだけ）
 mtb endpoint-policy get                                           # items の allowed が false のものが閉じている
 ```
 
-段（`group`）は危なさの順に5つ。運用時のおすすめは「読み取り」と「コンテンツ」だけを開けること。
+段（`group`）は危なさの順に5つ。既定はどれも閉じている。運用時のおすすめは「読み取り」と「コンテンツ」だけを開けること。
 
 | group | エンドポイント |
 | --- | --- |
@@ -342,6 +351,7 @@ mtb endpoint-policy get                                           # items の al
 | 403 `Object sync is disabled` | 移行のスイッチが OFF。移行のあいだだけ ON にしてもらう（管理画面か mt-config.cgi。文面で分かる） |
 | `objects sync` の `idCollision` | この MT で後から作られた別物と ID が重なっている。書けない。どちらを残すか利用者が決める |
 | `objects sync` の `error` `does not exist on the target` | 指す先（サイト・カテゴリ・アセット・ユーザー）が無い。先にそれを送ったか、衝突していないかを見る |
+| 403 `MtbPro is limited to the users listed` | 使えるユーザーが管理画面で絞られていて、このプロファイルのユーザーは名簿に無い。**別のプロファイルに持ち替えて回避しない**。利用者に伝える |
 | 403 `turned off in the MtbPro plugin settings` | 運用時に閉じられている（上の「運用時に閉じられたエンドポイント」）。利用者に伝える。権限の問題ではない |
 | 403 `Forbidden`（文面なし） | そのサイトの Data API が無効（上の ③） |
 | 400 `This type of file is not allowed` | 拡張子。サイトのファイルは許可リスト、実行形式は常に不可 |

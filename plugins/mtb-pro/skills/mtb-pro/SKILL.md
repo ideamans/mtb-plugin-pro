@@ -61,6 +61,13 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   System > Plugins > MtbPro > Settings. The error says which. Either way it is the
   user's decision — report it, never try to change it. Only system administrators can
   use them.
+- **MtbPro starts closed (0.6+).** Nothing works right after installation except the
+  audit log and `endpoint-policy get`. It is opened by `MtbProAllowAll 1` (mt-config.cgi
+  or `MT_CONFIG_MTBPROALLOWALL=1`; meant for AI testing — mt-launcher instances start
+  with it), by individual switches, or in the admin screen. `endpoint-policy get` shows
+  `allowAll`. **Use may also be limited to listed users**: a 403 `MtbPro is limited to
+  the users listed` means this profile's user is not on the list — never switch to another
+  profile to get around it; tell the user.
 - **Endpoints can be closed for operation.** A system administrator chooses in the
   admin screen (System > Plugins > MtbPro > Settings) which MtbPro endpoints stay open;
   a closed one answers 403 `turned off in the MtbPro plugin settings`. It is not a
@@ -139,6 +146,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | 403 `File upload is disabled` | Report it: "admin screen" in the message → a system administrator switches it on in the plugin settings; "mt-config.cgi … turns it off" → the server administrator's decision |
 | 500 `Table '…mt_mtbpro_audit' doesn't exist` on audit logs | MtbPro was copied but MT's upgrade has not run. Ask a system administrator to open the admin screen and run the upgrade it shows. Writes made before that are not in the audit log |
 | 403 `Only a system administrator` | Use a system administrator's profile |
+| 403 `MtbPro is limited to the users listed` | This user is not allowed to use MtbPro. Tell the user; do not switch profiles to get around it |
 | 403 `Object sync is disabled` | Ask the user to switch migration writing on for the migration (plugin settings, or mt-config.cgi), and off after |
 | `objects sync` item `error` `does not exist on the target` | Send what it points at first, or it collided; do not work around |
 | 403 `turned off in the MtbPro plugin settings` | Closed for operation. Tell the user which endpoint; they open it in the admin screen. Do not look for a workaround |

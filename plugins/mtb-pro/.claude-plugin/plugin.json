@@ -1,7 +1,7 @@
 {
   "name": "mtb-pro",
   "description": "Lets Claude do through the mtb CLI what Movable Type's Data API leaves to the admin screen — change the author of entries and pages, install themes as files, set theme export folders, manage block editor custom blocks, issue Web Services Passwords, allow the Data API on a site, replace asset files in place, put .js/.html files on a site, and review an audit log of every Data API call. Needs the MtbPro plugin on the MT server.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "author": {
     "name": "Ideamans Inc.",
     "email": "support@ideamans.com"
