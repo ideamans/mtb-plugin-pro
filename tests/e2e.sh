@@ -2,6 +2,7 @@
 # 本物の MT に対して、拡張の全コマンドを一通り流す（手動。CI では流さない）。
 #
 # 前提: MT に MtbPro が入り、mt-config.cgi に MtbProAllowFileUpload 1 がある。
+#       移行（objects sync）は MtbProAllowObjectSync 1 も要る（無ければ断り方だけ確かめる）。
 #       mtb のプロファイルはシステム管理者でサインイン済み。
 #
 #   MTB_PROFILE=aws-test make e2e
@@ -42,7 +43,9 @@ echo "# $TAG on $(m profile show 2>/dev/null | awk '/Base URL/{print $3}') site 
 m extensions check mtb-pro >/dev/null && ok "MT 側に MtbPro のエンドポイントがそろっている" || ng "extensions check"
 
 # --- 開いているエンドポイント（運用時の設定。開け閉めは管理画面でだけなので、ここでは読むだけ） ---
-check "開いているエンドポイントを読める（23本）" 23 "$(m endpoint-policy get --extract totalResults)"
+# 本数は拡張が要るエンドポイントの数（mtb-extension.json の requires.endpoints）と同じはず
+want_endpoints=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["requires"]["endpoints"]))' "$ROOT/mtb-extension.json")
+check "開いているエンドポイントを読める（${want_endpoints}本）" "$want_endpoints" "$(m endpoint-policy get --extract totalResults)"
 if [ "$(m endpoint-policy get --extract restricted)" = true ]; then
   echo "# MtbPro は運用時の設定（選んだものだけ許可）になっている。閉じたものがあると以下は落ちる。管理画面で「すべて許可」に戻してから流す" >&2
 fi
@@ -80,7 +83,12 @@ refuses "identifier のハイフンは理由と候補つきで断る" "${ident}_
 m sites block-editor blocks delete "$SITE" "$block" --yes >/dev/null && ok "カスタムブロックを消す"
 
 # --- Data API の許可 ---
-check "サイトの Data API は許可されている" true "$(m sites data-api get "$SITE" --extract enabled)"
+# 元の設定を覚えておき、許可→確認→元に戻す（MT の初期値は「許可しない」のことがある）
+dataapi_was=$(m sites data-api get "$SITE" --extract enabled)
+m sites data-api update "$SITE" --enabled true >/dev/null
+check "サイトの Data API を許可できる" true "$(m sites data-api get "$SITE" --extract enabled)"
+m sites data-api update "$SITE" --enabled "$dataapi_was" >/dev/null
+check "サイトの Data API を元に戻せる（$dataapi_was）" "$dataapi_was" "$(m sites data-api get "$SITE" --extract enabled)"
 
 # --- Webサービスパスワード ---
 if [ -n "${E2E_OTHER_USER_ID:-}" ]; then
@@ -116,6 +124,37 @@ check "置いた .js が公開 URL で配信される" 200 "$(curl -s -o /dev/nu
 refuses "ディレクトリは消さない" "points to a directory" sites files delete "$SITE" --path "/$TAG" --yes
 m sites files delete "$SITE" --path "/$TAG/app.js" --yes >/dev/null
 check "消すと 404" 404 "$(curl -s -o /dev/null -w '%{http_code}' "$url?$(date +%s)")"
+
+# --- 移行: ID と日時を保ったまま書く（objects sync。MtbProAllowObjectSync 1 が要る） ---
+# 写した時点（--since）は 2026-03-31。作る記事は写す前（03-01）に更新されたもの、という筋書き。
+# update は「source では since の後に変わり、この MT では変わっていない」、targetChanged は
+# 「source では変わっておらず、この MT で since の後に変わった」
+author=$(m sites entries get "$SITE" "$entry" --extract author.id)
+sid=$((900000 + $(date +%s) % 90000))
+src() { # src <題> <更新日時>
+  printf '[{"type":"entry","id":%s,"values":{"blog_id":%s,"author_id":%s,"status":1,"title":"%s","text":"body","created_on":"20200101000000","modified_on":"%s","authored_on":"20200101000000"},"tags":["%s"]}]' \
+    "$sid" "$SITE" "$author" "$1" "$2" "$TAG"
+}
+if out=$(m objects sync --objects "$(src "$TAG sync" 20260301000000)" --since 20260331000000 --extract items.0.state 2>&1); then
+  check "移行: 下見は作ると言うが書かない" "create" "$out"
+  refuses "移行: 下見の後も記事は無い" "" sites entries get "$SITE" "$sid"
+  check "移行: その ID で作る" "create" "$(m objects sync --objects "$(src "$TAG sync" 20260301000000)" --since 20260331000000 --commit true --extract items.0.state)"
+  check "移行: もう一度流しても書かない（same）" "same" "$(m objects sync --objects "$(src "$TAG sync" 20260301000000)" --since 20260331000000 --commit true --extract items.0.state)"
+  check "移行: ID・題・作成日時・更新日時を保つ" "$sid|$TAG sync|2020-01-01|2026-03-01" \
+    "$(m sites entries get "$SITE" "$sid" --extract id)|$(m sites entries get "$SITE" "$sid" --extract title)|$(m sites entries get "$SITE" "$sid" --extract createdDate | cut -c1-10)|$(m sites entries get "$SITE" "$sid" --extract modifiedDate | cut -c1-10)"
+  check "移行: 違う列だけ書く（update）" "update" "$(m objects sync --objects "$(src "$TAG sync2" 20260410000000)" --since 20260331000000 --commit true --extract items.0.state)"
+  check "移行: 更新日時は送った値のまま" "$TAG sync2|2026-04-10" \
+    "$(m sites entries get "$SITE" "$sid" --extract title)|$(m sites entries get "$SITE" "$sid" --extract modifiedDate | cut -c1-10)"
+  m sites entries update "$SITE" "$sid" --set entry.title="$TAG here" >/dev/null
+  check "移行: この MT で後から変えたものは書かない（targetChanged）" "targetChanged skip $TAG here" \
+    "$(m objects sync --objects "$(src "$TAG sync3" 20260301000000)" --since 20260331000000 --commit true --extract items.0.state) $(m objects sync --objects "$(src "$TAG sync3" 20260301000000)" --since 20260331000000 --extract items.0.action) $(m sites entries get "$SITE" "$sid" --extract title)"
+  m sites entries delete "$SITE" "$sid" --yes >/dev/null && ok "移行: 作った記事を消す"
+elif printf '%s' "$out" | grep -qF MtbProAllowObjectSync; then
+  echo "skip - 移行（mt-config.cgi に MtbProAllowObjectSync 1 が無い。断り方だけ確かめた）"
+  ok "移行: 設定が無ければ断る"
+else
+  ng "移行: objects sync（$out）"
+fi
 
 # --- 監査ログ ---
 m sites entries delete "$SITE" "$entry" --yes >/dev/null
