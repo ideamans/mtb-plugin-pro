@@ -14,7 +14,7 @@
 | Data API で何がされたかを見直す（監査） | `audit-logs list` / `audit-logs get` |
 | 利用者を一括で登録・更新・削除する（行ごとの結果つき。MTA） | `users bulk import` / `users bulk export` |
 | LDAP の設定を診断する・同期して何が変わったかを見る（MTA） | `directory get` / `directory synchronize` |
-| どのエンドポイントが開いているかを見る（運用時は閉じられている） | `endpoint-policy get` |
+| いま何が使えるかを見る（入っているか・版・開け閉め・スイッチ・権限をまとめたカタログ） | `endpoint-policy get` |
 | 別の MT（旧版のバックアップ）の差分を、ID・日時・作成者を保ったまま書き込む（移行） | `objects sync` ＋ `sites assets restore-file` |
 
 ## ファイルを書く操作は既定で無効
@@ -310,6 +310,35 @@ mtb sites assets restore-file 1 9001 --file ./9001-photo.jpg --sha256 <sha256>  
 - MT の管理画面（システム > プラグイン > MtbPro > 設定）で、使う機能だけ開ける
 
 `mtb endpoint-policy get` の `allowAll` が true なら全部開いている。
+
+### 作業の前に、何が使えるかをカタログで見る（0.7〜）
+
+`endpoint-policy get` は**いま呼んだ人が何を使えるかのカタログ**。作業を始める前に1回読み、使えないものは使わずに
+理由を利用者に伝える（試して 403 をもらってから考えない）。
+
+```bash
+mtb endpoint-policy get --extract version                         # 入っている MtbPro の版（404 なら MtbPro が入っていない）
+mtb endpoint-policy get --extract usableCount                     # いま使える本数
+mtb endpoint-policy get | jq '.items[] | select(.usable == false) | {id, blockedBy}'    # 使えないものと理由
+```
+
+- `items[].usable` は**すべての条件を合わせた結果**（プラグイン設定の開け閉め・使えるユーザーの名簿・システム管理者か・
+  スイッチ・Enterprise.pack・LDAP）。`allowed` はプラグイン設定の開け閉め**だけ**なので、判断には `usable` を使う
+- `blockedBy` は断られる理由を**すべて**、断られる順に並べたもの。最初のものが実際に返るエラー
+
+  | blockedBy | 意味 | 誰が直すか |
+  | --- | --- | --- |
+  | `setting` | プラグインの設定で閉じている | MT の管理者（管理画面） |
+  | `user` | 使えるユーザーの名簿に無い | MT の管理者（管理画面）。**別のプロファイルに替えて回避しない** |
+  | `superuser` | システム管理者だけが使える | 利用者（システム管理者のプロファイルを使うか、頼む） |
+  | `switch:file_upload` / `switch:object_sync` | スイッチが OFF | サーバの管理者か MT の管理者（`switches` の `forcedBy` で分かる） |
+  | `enterprise` | Enterprise.pack が無い（Movable Type Advanced ではない） | 直せない。使わない |
+  | `ldap` | LDAP の同期の設定が無い（`AuthenticationModule LDAP`・`ExternalUserManagement 1`） | サーバの管理者 |
+
+- `requires` の `sitePermission` は**サイトごとの権限**（記事の編集・アセットの編集・カスタムブロック・テーマの書き出し）。
+  サイトで違うのでここでは判断せず、`usable: true` でも呼んだときに 403 になりうる（システム管理者なら常に満たす）
+- `you` は呼んだ人（`name`・`superuser`）、`enterprise` と `ldapSync` は MT の構成。0.6 以前の MtbPro は `version` と
+  `usable` を返さない（`requires.mtPlugin.version` に満たないので `mtb extensions check mtb-pro` が知らせる）
 
 - 閉じたものを呼ぶと **403 `turned off in the MtbPro plugin settings`**。権限の問題ではないので、
   プロファイルやロールを変えても通らない。開けるかどうかは利用者（MT の管理者）が決めること

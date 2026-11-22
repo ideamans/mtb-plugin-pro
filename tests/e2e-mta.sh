@@ -28,6 +28,10 @@ m() { "$MTB" --profile "$P" "$@"; }
 echo "# $TAG"
 check "Enterprise.pack がある" true "$(m directory get --extract enterprise)"
 check "MT 認証なので一括処理が使える" true "$(m directory get --extract bulkImportExport)"
+usable() { "$MTB" --profile "$1" endpoint-policy get | python3 -c 'import json,sys; i={x["id"]: x for x in json.load(sys.stdin)["items"]}[sys.argv[1]]; print(str(i["usable"]).lower(), ",".join(i["blockedBy"]))' "$2"; }
+check "カタログ: Enterprise.pack がある" true "$(m endpoint-policy get --extract enterprise)"
+check "カタログ: 一括の取り込みは使える" "true " "$(usable "$P" import_users_bulk)"
+check "カタログ: MT 認証では同期は使えない（ldap）" "false ldap" "$(usable "$P" synchronize_directory)"
 
 # --- 一括の取り込み・書き出し ---
 rows="[{\"command\":\"register\",\"name\":\"${TAG}_a\",\"displayName\":\"一括 テスト\",\"email\":\"a@example.com\",\"language\":\"ja\",\"password\":\"E2e-Pass-${TAG}\"}]"
@@ -49,6 +53,7 @@ refuses "MT 認証では同期できない（409・権限の問題ではない�
 if [ -n "$L" ]; then
   check "LDAP の設定に問題が無い" true "$("$MTB" --profile "$L" directory get --extract ok)"
   check "LDAP につながる" true "$("$MTB" --profile "$L" directory get --test true --extract test.connected)"
+  check "カタログ: LDAP なら同期が使える" "true " "$(usable "$L" synchronize_directory)"
   check "同期する（変わったものとログを返す）" success "$("$MTB" --profile "$L" directory synchronize --extract status)"
   refuses "外部ユーザー管理では一括の取り込みを断る" "external user management" --profile "$L" users bulk import --users '[{"command":"delete","name":"x"}]'
 else

@@ -47,6 +47,13 @@ m extensions check mtb-pro >/dev/null && ok "MT 側に MtbPro のエンドポイ
 # 本数は拡張が要るエンドポイントの数（mtb-extension.json の requires.endpoints）と同じはず
 want_endpoints=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["requires"]["endpoints"]))' "$ROOT/mtb-extension.json")
 check "開いているエンドポイントを読める（${want_endpoints}本）" "$want_endpoints" "$(m endpoint-policy get --extract totalResults)"
+# カタログ（0.7〜）: 版・呼んだ人・使えるもの。usable: false のものは理由を必ず持つ
+want_version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["requires"]["mtPlugin"]["version"])' "$ROOT/mtb-extension.json")
+check "カタログ: 入っている MtbPro の版" "$want_version" "$(m endpoint-policy get --extract version)"
+check "カタログ: 呼んだ人はシステム管理者" true "$(m endpoint-policy get --extract you.superuser)"
+check "カタログ: usable: false のものはどれも理由（blockedBy）を持つ" 0 \
+  "$(m endpoint-policy get | python3 -c 'import json,sys; print(sum(1 for i in json.load(sys.stdin)["items"] if not i["usable"] and not i["blockedBy"]))')"
+check "カタログ: 監査ログは使える" true "$(m endpoint-policy get | python3 -c 'import json,sys; print(str({i["id"]: i for i in json.load(sys.stdin)["items"]}["list_audit_logs"]["usable"]).lower())')"
 if [ "$(m endpoint-policy get --extract restricted)" = true ]; then
   echo "# MtbPro は運用時の設定（選んだものだけ許可）になっている。閉じたものがあると以下は落ちる。管理画面で「すべて許可」に戻してから流す" >&2
 fi

@@ -45,7 +45,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | Put .js/.html on a site | `mtb sites files upload <site> --dir <dir> --path /js` (remove stale files one by one with `sites files delete`) |
 | Review what was done through the Data API | `mtb audit-logs list --since <date> [--user-name …] [--endpoint …] [--failed true] [--note …]` |
 | Users in bulk (Movable Type Advanced) | `mtb users bulk import --users @rows.json --validate-only true`, then without it; `mtb users bulk export --output csv --extract csv --out users.csv` |
-| Which MtbPro endpoints are open | `mtb endpoint-policy get` (any signed-in user; closed ones have `allowed: false`) |
+| What I can use right now (installed? version, and per endpoint whether it is usable and why not) | `mtb endpoint-policy get` (any signed-in user). Judge by `items[].usable`, not `allowed`; `blockedBy` lists every reason (`setting`, `user`, `superuser`, `switch:file_upload`, `switch:object_sync`, `enterprise`, `ldap`) |
 | Migrate edits from another MT keeping IDs and dates | `mtb objects sync --objects @objs.json --since <copied at>` (preview), then `--commit true`; files with `mtb sites assets restore-file <site> <asset> --file … --sha256 …` |
 | LDAP (Movable Type Advanced) | `mtb directory get [--test true]` first, then `mtb directory synchronize` and read what changed |
 
@@ -74,6 +74,12 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   permission problem — switching profiles or roles will not help. There is
   deliberately no way to open it through the Data API: report which endpoint is closed
   and let the user decide. Check `mtb endpoint-policy get` before a long job.
+- **Read the catalog first (0.7+).** `mtb endpoint-policy get` tells, for the signed-in
+  user, which MtbPro endpoints are `usable` (settings, user list, system administrator,
+  switches, Enterprise.pack and LDAP all considered) and `blockedBy` why not; `version`
+  is the installed MtbPro (a 404 means MtbPro is not installed). Do not probe with real
+  calls. `sitePermission` in `requires` is checked per site at call time, so a usable
+  endpoint can still be refused on a site where the user lacks the permission.
 - Executable types (.php, .cgi, .sh, …) and dotfiles (.htaccess) are always refused.
   Site files are limited to the allow-list in `MtbProFileExtensions`.
 - **Issuing a Web Services Password invalidates the old one.** The value is returned
