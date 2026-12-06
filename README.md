@@ -31,9 +31,10 @@ MT プラグイン [MtbPro](https://github.com/ideamans/mt-plugin-mtb-pro) が�
 
 ## 入れる
 
+MT 側の MtbPro は [Releases](https://github.com/ideamans/mt-plugin-mtb-pro/releases) の zip を展開して MT の `plugins/` に置きます。
+
 ```bash
-git clone git@github.com:ideamans/mtb-plugin-pro.git
-mtb extensions install ./mtb-plugin-pro
+mtb extensions install mtb-pro      # 公式カタログから（mtb 0.4.0 以降）
 mtb extensions check mtb-pro        # MT 側にプラグインが入っているか
 ```
 
