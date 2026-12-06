@@ -28,7 +28,11 @@ mtb profile show                    # name the server before you write to it
 mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the full chapter
 ```
 
-- Extension missing → `mtb extensions install <path to mtb-plugin-pro>`
+- **A license is required** (US$10 a month, 7-day trial). `mtb pro status` must show mtb-pro as active or trial.
+  Without one every command exits 9 and sends nothing (`--dry-run` still works). Ask the user to run
+  `mtb pro activate` (it signs in in the browser, where they start a trial or buy; `--no-browser` over SSH).
+  Never activate or buy on their behalf. In CI a CI token goes in `MTB_LICENSE`
+- Extension missing → `mtb extensions install mtb-pro`
 - `check` reports missing endpoints → MtbPro is not on that MT. Installing it means
   copying files to the server and restarting MT: ask the user, do not do it yourself.
 
@@ -147,6 +151,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 
 | Error | Do |
 | --- | --- |
+| Exit code 9 (no license, trial ended, expired offline, device removed) | Nothing was sent. `mtb pro status` says why; ask the user to run `mtb pro activate`, or to reconnect if it could not renew offline |
 | 404 `Unknown endpoint` | `mtb extensions check mtb-pro` — the MT plugin is missing |
 | 404 with another message (`File not found`, `Block not found`) | The target does not exist; check IDs, path and site |
 | 403 `File upload is disabled` | Report it: "admin screen" in the message → a system administrator switches it on in the plugin settings; "mt-config.cgi … turns it off" → the server administrator's decision |

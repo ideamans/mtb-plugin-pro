@@ -17,6 +17,23 @@
 | いま何が使えるかを見る（入っているか・版・開け閉め・スイッチ・権限をまとめたカタログ） | `endpoint-policy get` |
 | 別の MT（旧版のバックアップ）の差分を、ID・日時・作成者を保ったまま書き込む（移行） | `objects sync` ＋ `sites assets restore-file` |
 
+## ライセンス（月額 $10・7日の試用）
+
+拡張と MT プラグインは無料で配布しているが、**コマンドを使うにはライセンスが要る**。ライセンスはメールアドレスごとで、
+端末と MT の数は問わない。組織が社員の分を払うこともある。
+
+```bash
+mtb pro status            # 状態（= mtb license status。--json）
+mtb pro activate          # 有効にする（= mtb license activate。ブラウザでサインイン。試用・購入もその画面）
+mtb version               # 「mtb Pro <版> — 有効」などの1行
+```
+
+- 無い・切れた・延長できないときは**送らずに終了コード 9**。`mtb pro status` で理由を見て、
+  **利用者に `mtb pro activate` を頼む**（ブラウザでのサインインが要る。エージェントが代わりに有効にしたり買ったりしない）。
+  SSH の先では `--no-browser`（URL を手元のブラウザで開き、画面のトークンを貼り付ける）
+- トークンは端末に縛られ、7日で自動延長する（ネットが要る。オフラインで期限切れだと 9）。CI は `MTB_LICENSE` に CI 用のトークン
+- `--dry-run` はライセンスが無くても使える（何も送らない）
+
 ## ファイルを書く操作は既定で無効
 
 `themes files upload` と `sites files upload / delete` は**サーバにファイルを書く**。
