@@ -63,10 +63,15 @@ mtb extensions check mtb-pro        # MT 側にプラグインが入っている
 運用に入ったら、MT の管理画面（システム > プラグイン > MtbPro > 設定）で危ないエンドポイントを
 閉じられます。閉じたものは 403 で断られ、Data API から開ける口はありません。
 
-Claude Code には同梱のプラグイン（`plugins/mtb-pro`、スキル `mtb-pro`）を入れます。
+Claude Code には同梱のプラグイン（`plugins/mtb-pro`、スキル `mtb-pro`）を入れます。mtb の公式のマーケットプレイス `mtbcli` にあります。
+
+```
+/plugin marketplace add ideamans/mtb-extensions
+/plugin install mtb-pro@mtbcli
+```
 
 ```bash
-claude --plugin-dir ./mtb-plugin-pro/plugins/mtb-pro   # 試すなら
+claude --plugin-dir ./mtb-plugin-pro/plugins/mtb-pro   # 手元で試すなら
 ```
 
 ## 中身
