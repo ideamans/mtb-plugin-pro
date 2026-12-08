@@ -151,7 +151,7 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 
 | Error | Do |
 | --- | --- |
-| Exit code 9 (no license, trial ended, expired offline, device removed) | Nothing was sent. `mtb pro status` says why; ask the user to run `mtb pro activate`, or to reconnect if it could not renew offline |
+| Exit code 9 (no license, trial ended, expired offline, device removed, mtb too old) | Nothing was sent. Do what the message names, and only that: `mtb upgrade` when mtb does not know id.mtbcli.com's current key (activating again will not help); otherwise ask the user to run `mtb pro activate`, or to reconnect if it could not renew offline |
 | 404 `Unknown endpoint` | `mtb extensions check mtb-pro` — the MT plugin is missing |
 | 404 with another message (`File not found`, `Block not found`) | The target does not exist; check IDs, path and site |
 | 403 `File upload is disabled` | Report it: "admin screen" in the message → a system administrator switches it on in the plugin settings; "mt-config.cgi … turns it off" → the server administrator's decision |
