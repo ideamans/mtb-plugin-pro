@@ -10,7 +10,7 @@ MT プラグイン [MtbPro](https://github.com/ideamans/mt-plugin-mtb-pro) が�
 | テーマを MT に入れる（ディレクトリごと） | `mtb themes files upload <テーマID> --dir <dir>` |
 | テーマ書き出しの静的ファイルのフォルダ | `mtb sites theme-export-settings get` / `update` |
 | ブロックエディタのカスタムブロック | `mtb sites block-editor blocks list` / `get` / `create` / `update` / `delete` |
-| Webサービスパスワードの発行 | `mtb users api-password issue` |
+| Webサービスパスワードの発行（既定で無効。MT のプロセスに環境変数 `MTBPRO_ENABLE_API_PASSWORD_ISSUE=1` が要る） | `mtb users api-password issue` |
 | サイトの Data API の許可 | `mtb sites data-api get` / `update` |
 | アセットの中身の差し替え（ID と URL はそのまま） | `mtb sites assets replace` |
 | アセットにできないファイル（.js .html）をサイトに置く | `mtb sites files upload` / `delete` |

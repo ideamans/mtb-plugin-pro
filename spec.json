@@ -337,8 +337,8 @@
             {
               "name": "settings",
               "type": "object",
-              "description": "エクスポーターごとの設定（MT の保存形式。get の exporters に一覧があります）",
-              "descriptionEn": "settings per exporter, in the form MT stores them (get lists the exporters)"
+              "description": "エクスポーターごとの設定（MT の保存形式。get の exporters に一覧とパラメータがあります）。パラメータはエクスポーターが持つものだけ、値は文字列か文字列の配列、*_ids は数字だけ",
+              "descriptionEn": "settings per exporter, in the form MT stores them (get lists the exporters and their params). Only known params; values are strings or arrays of strings; *_ids are numeric IDs"
             }
           ],
           "bodyKind": "form"
@@ -570,7 +570,7 @@
             "Users"
           ],
           "summary": "Issue a new Web Services Password",
-          "description": "Replaces the Web Services Password and returns the new one, only this once. The old one stops working.\n\n#### Permissions\n\n- the user themselves (user-id me), or edit_other_profile\n\nProvided by the MtbPro plugin.",
+          "description": "Replaces the Web Services Password and returns the new one, only this once. The old one stops working. Disabled by default: works only when the environment variable MTBPRO_ENABLE_API_PASSWORD_ISSUE=1 is set for the MT process (otherwise 403).\n\n#### Permissions\n\n- the user themselves (user-id me), or edit_other_profile (only a system administrator can issue one for a system administrator or a disabled user)\n\nProvided by the MtbPro plugin.",
           "pathParams": [
             {
               "name": "user_id",
@@ -1072,7 +1072,7 @@
             "MtbPro"
           ],
           "summary": "Retrieve which MtbPro endpoints are open and usable",
-          "description": "A catalog of what the caller can use now. version is the installed MtbPro (compare with requires.mtPlugin.version); you is the caller (name, superuser); enterprise and ldapSync tell whether Enterprise.pack and LDAP synchronization are set up. Each item has usable (every condition together: the plugin settings, the user list, being a system administrator, the switches, Enterprise.pack, LDAP), blockedBy (all reasons it would be refused: setting, user, superuser, switch:file_upload, switch:object_sync, enterprise, ldap), requires (its preconditions; sitePermission is checked per site at call time and not judged here), and allowed (the plugin settings alone). usableCount counts the usable ones. A closed endpoint answers 403 with \"turned off in the MtbPro plugin settings\". Which ones are open is chosen in the admin screen (System > Plugins > MtbPro > Settings); there is no endpoint to change it. This endpoint and the audit log are always open.\n\n#### Permissions\n\n- any signed-in user\n\nAlso: restricted, allowAll (MtbProAllowAll in mt-config.cgi or the environment opens everything; meant for testing), switches (forcedBy: config when mt-config.cgi or the environment forces it), usersRestricted and youAreAllowed (whether use is limited to listed users and whether you are one of them; the list itself is not shown). MtbPro starts with every endpoint closed (0.6+); usable and blockedBy are 0.7+.\n\nProvided by the MtbPro plugin."
+          "description": "A catalog of what the caller can use now. version is the installed MtbPro (compare with requires.mtPlugin.version); you is the caller (name, superuser); enterprise and ldapSync tell whether Enterprise.pack and LDAP synchronization are set up. Each item has usable (every condition together: the plugin settings, the user list, being a system administrator, the switches, Enterprise.pack, LDAP), blockedBy (all reasons it would be refused: setting, user, superuser, switch:file_upload, switch:object_sync, enterprise, ldap, env:MTBPRO_ENABLE_API_PASSWORD_ISSUE), requires (its preconditions; sitePermission is checked per site at call time and not judged here), and allowed (the plugin settings alone). usableCount counts the usable ones. A closed endpoint answers 403 with \"turned off in the MtbPro plugin settings\". Which ones are open is chosen in the admin screen (System > Plugins > MtbPro > Settings); there is no endpoint to change it. This endpoint and the audit log are always open.\n\n#### Permissions\n\n- any signed-in user\n\nAlso: restricted, allowAll (MtbProAllowAll in mt-config.cgi or the environment opens everything; meant for testing), switches (forcedBy: config when mt-config.cgi or the environment forces it), usersRestricted and youAreAllowed (whether use is limited to listed users and whether you are one of them; the list itself is not shown). apiPasswordIssue: whether issuing Web Services Passwords is on (only with the environment variable MTBPRO_ENABLE_API_PASSWORD_ISSUE=1 for the MT process; off by default). MtbPro starts with every endpoint closed (0.6+); usable and blockedBy are 0.7+.\n\nProvided by the MtbPro plugin."
         }
       ]
     },

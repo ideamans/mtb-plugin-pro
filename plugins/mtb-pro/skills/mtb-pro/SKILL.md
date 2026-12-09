@@ -44,12 +44,12 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
 | Install a theme | `mtb themes files upload <theme-id> --dir <dir with theme.yaml>` then `mtb sites themes apply` (re-uploading changes nothing on a site until you apply again) |
 | Theme export includes static files | `mtb sites theme-export-settings update <site> --static-directories '["css","js"]'` — **after** applying any theme (applying clears it) |
 | Custom blocks | `mtb sites block-editor blocks list/get/create/update/delete <site>` — site 0 = global |
-| New user can sign in to the Data API | `mtb users api-password issue <user> --extract apiPassword` and `mtb sites data-api update <site> --enabled true` (plus `sign_in_data_api` via `mtb users update`) |
+| New user can sign in to the Data API | `mtb users api-password issue <user> --extract apiPassword` (off by default, see below) and `mtb sites data-api update <site> --enabled true` (plus `sign_in_data_api` via `mtb users update`) |
 | Overwrite an asset, keep ID and URL | `mtb sites assets replace <site> <asset> --file <same extension>` |
 | Put .js/.html on a site | `mtb sites files upload <site> --dir <dir> --path /js` (remove stale files one by one with `sites files delete`) |
 | Review what was done through the Data API | `mtb audit-logs list --since <date> [--user-name …] [--endpoint …] [--failed true] [--note …]` |
 | Users in bulk (Movable Type Advanced) | `mtb users bulk import --users @rows.json --validate-only true`, then without it; `mtb users bulk export --output csv --extract csv --out users.csv` |
-| What I can use right now (installed? version, and per endpoint whether it is usable and why not) | `mtb endpoint-policy get` (any signed-in user). Judge by `items[].usable`, not `allowed`; `blockedBy` lists every reason (`setting`, `user`, `superuser`, `switch:file_upload`, `switch:object_sync`, `enterprise`, `ldap`) |
+| What I can use right now (installed? version, and per endpoint whether it is usable and why not) | `mtb endpoint-policy get` (any signed-in user). Judge by `items[].usable`, not `allowed`; `blockedBy` lists every reason (`setting`, `user`, `superuser`, `switch:file_upload`, `switch:object_sync`, `enterprise`, `ldap`, `env:MTBPRO_ENABLE_API_PASSWORD_ISSUE`) |
 | Migrate edits from another MT keeping IDs and dates | `mtb objects sync --objects @objs.json --since <copied at>` (preview), then `--commit true`; files with `mtb sites assets restore-file <site> <asset> --file … --sha256 …` |
 | LDAP (Movable Type Advanced) | `mtb directory get [--test true]` first, then `mtb directory synchronize` and read what changed |
 
@@ -86,6 +86,15 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   endpoint can still be refused on a site where the user lacks the permission.
 - Executable types (.php, .cgi, .sh, …) and dotfiles (.htaccess) are always refused.
   Site files are limited to the allow-list in `MtbProFileExtensions`.
+- **Issuing a Web Services Password is off by default.** `users api-password issue`
+  returns 403 `Issuing Web Services Passwords is disabled` unless the server
+  administrator starts MT with the environment variable
+  `MTBPRO_ENABLE_API_PASSWORD_ISSUE=1`. The admin screen, mt-config.cgi and
+  `MtbProAllowAll` do not turn it on, and nothing in the Data API does. `endpoint-policy
+  get` shows `apiPasswordIssue` and `blockedBy: env:MTBPRO_ENABLE_API_PASSWORD_ISSUE`.
+  If it is off, ask the user to issue the password in the admin screen. Even when on,
+  only a system administrator can issue one for a system administrator or a disabled
+  user (403 `Only a system administrator can issue ...`).
 - **Issuing a Web Services Password invalidates the old one.** The value is returned
   once and cannot be read back. Hand it to the user; do not paste it into notes or logs.
   Do not reissue a password for a user who is already using one without asking.

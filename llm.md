@@ -8,7 +8,7 @@
 | テーマを MT に入れる（ディレクトリごと） | `themes files upload <テーマID> --dir <ディレクトリ>` |
 | テーマ書き出しの静的ファイルのフォルダを決める | `sites theme-export-settings update` |
 | ブロックエディタのカスタムブロックを作る・直す | `sites block-editor blocks create / update / ...` |
-| 作ったユーザーを Data API にサインインさせる | `users api-password issue` ＋ `sites data-api update` |
+| 作ったユーザーを Data API にサインインさせる | `users api-password issue`（既定で無効。下を参照）＋ `sites data-api update` |
 | アセットの中身を、ID と URL を保ったまま差し替える | `sites assets replace` |
 | .js や .html をサイトに置く（アセットにできないもの） | `sites files upload --dir` |
 | Data API で何がされたかを見直す（監査） | `audit-logs list` / `audit-logs get` |
@@ -126,9 +126,16 @@ mtb users api-password issue 5 --extract apiPassword                     # ② �
 mtb sites data-api update 1 --enabled true                               # ③ この拡張
 ```
 
+- **② は既定で無効。** サーバの管理者が MT のプロセスに環境変数 `MTBPRO_ENABLE_API_PASSWORD_ISSUE=1` を
+  渡したときだけ動く。無効なら 403 `Issuing Web Services Passwords is disabled`。**管理画面の設定・mt-config.cgi・
+  `MtbProAllowAll` では開かない**（エージェントが開ける手段も無い）。`endpoint-policy get` の `apiPasswordIssue` と、
+  `issue_api_password` の `blockedBy` に `env:MTBPRO_ENABLE_API_PASSWORD_ISSUE` が出る。無効なら、パスワードは
+  管理画面（ユーザーの編集 → Webサービスパスワード）で利用者に発行してもらう
 - **② は発行し直すと前の値が使えなくなる。** 値は応答で1度だけ返り、あとから
   取り出せない。控えるのは利用者の仕事（ログや会話に残さない）
-- `me` で自分の分を発行できる。他人の分はシステム管理者（edit_other_profile）だけ
+- `me` で自分の分を発行できる。他人の分は、ユーザーのプロフィールを編集できる人（システム管理者か、
+  システムの「ユーザーとグループの管理」= edit_other_profile を持つ人）。ただし**システム管理者と無効のユーザーの分は
+  システム管理者だけ**（403 `Only a system administrator can issue ...`）
 - **③ 新しいサイトは Data API が無効で始まる**（インストーラが作った最初のサイトも、
   `mtb sites create` で作ったサイトも）。システム管理者は素通りするので気づかない。
   一般ユーザーだけが理由の分からない **403 Forbidden** になる（中身の無い 403 は権限
@@ -353,6 +360,7 @@ mtb endpoint-policy get | jq '.items[] | select(.usable == false) | {id, blocked
   | `switch:file_upload` / `switch:object_sync` | スイッチが OFF | サーバの管理者か MT の管理者（`switches` の `forcedBy` で分かる） |
   | `enterprise` | Enterprise.pack が無い（Movable Type Advanced ではない） | 直せない。使わない |
   | `ldap` | LDAP の同期の設定が無い（`AuthenticationModule LDAP`・`ExternalUserManagement 1`） | サーバの管理者 |
+  | `env:MTBPRO_ENABLE_API_PASSWORD_ISSUE` | Webサービスパスワードの発行が無効（既定）。MT のプロセスの環境変数 `MTBPRO_ENABLE_API_PASSWORD_ISSUE=1` でだけ開く | サーバの管理者。無効なら管理画面で発行してもらう |
 
 - `requires` の `sitePermission` は**サイトごとの権限**（記事の編集・アセットの編集・カスタムブロック・テーマの書き出し）。
   サイトで違うのでここでは判断せず、`usable: true` でも呼んだときに 403 になりうる（システム管理者なら常に満たす）
@@ -396,6 +404,8 @@ mtb endpoint-policy get                                           # items の al
 | 403 `File upload is disabled` | スイッチが OFF。文面が `admin screen` なら管理画面で ON にしてもらう、`mt-config.cgi … turns it off` ならサーバの管理者の判断（管理画面では変えられない）。どちらも利用者に伝える |
 | 500 `Table '…mt_mtbpro_audit' doesn't exist`（監査ログ） | MtbPro を置いたあと、MT のアップグレードをしていない。管理画面を開くとアップグレードの画面が出るので、システム管理者に実行してもらう（人の作業）。それまでの書き込みは監査ログに残っていない |
 | 403 `Only a system administrator` | システム管理者のプロファイルで |
+| 403 `Issuing Web Services Passwords is disabled` | Webサービスパスワードの発行は既定で無効。サーバの管理者が環境変数 `MTBPRO_ENABLE_API_PASSWORD_ISSUE=1` を渡すまで使えない。利用者に伝え、管理画面で発行してもらう |
+| 400 `Unknown parameter for …` / `must be numeric IDs`（テーマ書き出し設定） | `settings` のパラメータ名はエクスポーターが持つものだけ（`get` の `exporters[].params`）、値は文字列か文字列の配列、`*_ids` は数字だけ |
 | 403 `Object sync is disabled` | 移行のスイッチが OFF。移行のあいだだけ ON にしてもらう（管理画面か mt-config.cgi。文面で分かる） |
 | `objects sync` の `idCollision` | この MT で後から作られた別物と ID が重なっている。書けない。どちらを残すか利用者が決める |
 | `objects sync` の `error` `does not exist on the target` | 指す先（サイト・カテゴリ・アセット・ユーザー）が無い。先にそれを送ったか、衝突していないかを見る |
