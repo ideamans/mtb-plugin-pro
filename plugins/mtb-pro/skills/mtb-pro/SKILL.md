@@ -28,7 +28,7 @@ mtb profile show                    # name the server before you write to it
 mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the full chapter
 ```
 
-- **A license is required** (US$10 a month, 7-day trial). `mtb pro status` must show mtb-pro as active or trial.
+- **A license is required** (US$10 a month per user — per email address; the number of sites, MTs and machines is not counted; 7-day trial; MtbPro and mtb-pro themselves are free to download). `mtb pro status` must show mtb-pro as active or trial.
   Without one every command exits 9 and sends nothing (`--dry-run` still works). Ask the user to run
   `mtb pro activate` (it signs in in the browser, where they start a trial or buy; `--no-browser` over SSH).
   Never activate or buy on their behalf. In CI a CI token goes in `MTB_LICENSE`
