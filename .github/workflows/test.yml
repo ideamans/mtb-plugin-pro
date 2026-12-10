@@ -2,33 +2,28 @@ name: test
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      # MT プラグイン（ideamans/mt-plugin-mtb-pro）は private なので、このリポジトリの GITHUB_TOKEN では
-      # 取れない。読めるトークン（fine-grained・mt-plugin-mtb-pro の Contents: Read だけ）を secret MTB_REPO_TOKEN に置く。
-      # mtb 本体（ideamans/mtb）は public なので要らない。contract を飛ばすと素通りになるので、無ければ落とす
-      MTB_REPO_TOKEN: ${{ secrets.MTB_REPO_TOKEN }}
     steps:
-      - name: secret の確認
-        run: |
-          if [ -z "$MTB_REPO_TOKEN" ]; then
-            echo "::error::secret MTB_REPO_TOKEN がありません（mt-plugin-mtb-pro を読めるトークン）"
-            exit 1
-          fi
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # MT プラグイン（ideamans/mt-plugin-mtb-pro）は public なのでトークンは要らない（以前の secret MTB_REPO_TOKEN は 2026-12-09 に外した）
       - uses: actions/checkout@v4
         with:
           repository: ideamans/mt-plugin-mtb-pro
-          token: ${{ secrets.MTB_REPO_TOKEN }}
           path: .deps/mt-plugin-mtb-pro
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+      # リリース版の mtb で試す（main の未リリースのコードを CI で動かさない）
       - name: mtb を入れる
         run: |
-          go install github.com/ideamans/mtb/cmd/mtb@main
+          go install github.com/ideamans/mtb/cmd/mtb@latest
           mtb --version
       - name: test
         run: make test REQUIRE_CONTRACT=1 MT_PLUGIN_DIR=$PWD/.deps/mt-plugin-mtb-pro
