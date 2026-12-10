@@ -105,8 +105,8 @@ make install                                                # mtb extensions ins
 | `make e2e` | 本物の MT に対して全機能を一通り（作ったものは片付ける） | `MTB_PROFILE` にシステム管理者のプロファイル。手動 |
 | `make e2e-mta` | Movable Type Advanced が要るもの（利用者の一括処理・LDAP の同期） | `MTB_PROFILE` に MT 認証の MTA、`MTB_LDAP_PROFILE` に LDAP の MTA。手元の MTA は `../mt-launcher` で立てる（`./launcher up mta && ./launcher up mta-ldap --keep`）。手動 |
 
-`make test` は前の3つ。CI も同じです（`.github/workflows/test.yml`）。CI は mtb 本体と
-mt-plugin-mtb-pro を取ってくるので、両方を読めるトークンを secret `MTB_REPO_TOKEN` に置いてください。
+`make test` は前の3つ。CI も同じです（`.github/workflows/test.yml`）。CI はリリース版の mtb と
+mt-plugin-mtb-pro（public）を取ってくるので、トークンは要りません。
 
 期待値（`tests/dry-run.txt`）は、コマンドを足したら1件足し、定義を変えたら
 `UPDATE=1 python3 tests/dry_run.py` で書き直して**差分を読んで**からコミットします。
