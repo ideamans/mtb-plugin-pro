@@ -84,8 +84,12 @@ mtb llm | sed -n '/^# 拡張: mtb-pro/,/^# コマンドカタログ/p'   # the f
   is the installed MtbPro (a 404 means MtbPro is not installed). Do not probe with real
   calls. `sitePermission` in `requires` is checked per site at call time, so a usable
   endpoint can still be refused on a site where the user lacks the permission.
-- Executable types (.php, .cgi, .sh, …) and dotfiles (.htaccess) are always refused.
+- Executable types (.php, .cgi, .sh, …) and dotfiles (.htaccess) are always refused,
+  in any position of the name from MtbPro 0.8.1 (`x.php.txt` is refused too; so are `web.config` and `*.ini`).
   Site files are limited to the allow-list in `MtbProFileExtensions`.
+- From MtbPro 0.8.1, a 500 `The audit log could not be written, so this endpoint … is refused`
+  means the audit table cannot be written and a dangerous endpoint (files, access, migration) was refused.
+  Do not retry around it; tell the user so the server administrator can check the database.
 - **Issuing a Web Services Password is off by default.** `users api-password issue`
   returns 403 `Issuing Web Services Passwords is disabled` unless the server
   administrator starts MT with the environment variable

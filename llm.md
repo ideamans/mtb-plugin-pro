@@ -48,7 +48,8 @@ MT 側の「ファイルの書き込み」のスイッチが OFF だと **403**�
 mt-config.cgi）。エラーの文面も、管理画面で変えられるか、サーバの管理者に頼むかを言い分ける
 
 - 実行できる種類（.php .cgi .pl .sh など）と、`.` で始まるファイル（.htaccess）は
-  設定に関係なく常に拒否される
+  設定に関係なく常に拒否される。**途中の拡張子も見る**（`x.php.txt` も 400。MtbPro 0.8.1〜）。
+  `web.config`・`*.ini` も不可
 - サイトのファイルの拡張子は `MtbProFileExtensions` の許可リストに限る
   （既定: js css html json svg 画像 フォント など）。足りなければ利用者に頼む
 - `path` に `..` は使えない。**`--overwrite` の既定は true**（同名を上書き。
@@ -206,6 +207,8 @@ export MTB_AUDIT_NOTE="記事の移行（stg→本番、依頼: 2026-10-25）"
   SHA-256 が付く。ファイルは名前・大きさ・SHA-256 だけ（中身は残らない）
 - `result` は結果のリソース（`entry:42`）。作られた・変わったものをそこから辿る
 - 監査ログを読んだ記録も残るが、一覧では既定で除く（`--include-audit-reads true` で出る）
+- 読み取りは既定で残らないが、`users bulk export`（`GET /users/bulk`）と `directory` の診断は常に残る（MtbPro 0.8.1〜）
+- `note` が `audit write failed: …` の行は、全部の項目では書けず最小限で残した行（パラメータ・User-Agent は無い）
 - **監査ログを消すコマンドは無い**（作れない）。保持期間（既定 365 日）を過ぎたものだけが消える
 - **残らないもの**: 存在しないエンドポイント、トークン無し、サイトの Data API が無効、で
   MT が先に断ったリクエスト。それは Web サーバのアクセスログにある（User-Agent が `mtb/<版>`）
@@ -418,3 +421,4 @@ mtb endpoint-policy get                                           # items の al
 | 400 `Invalid "identifier"` | ブロックの identifier は英数字と `_` だけ（候補が返る） |
 | `audit-logs` が 403 | 監査ログはシステム管理者だけ |
 | 監査ログに `status: 0` が多い | 操作が途中で落ちている。MT のログ（システム）を見る |
+| 500 `The audit log could not be written, so this endpoint … is refused` | 監査ログのテーブルに書けないので、危ない段（ファイル・アクセス権と利用者・移行）を MtbPro が断った（0.8.1〜）。**再試行で回避しない**。利用者に伝え、サーバの管理者に DB とシステムログを見てもらう |
